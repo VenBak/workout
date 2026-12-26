@@ -1,7 +1,7 @@
 /* Recomp: routing, shared actions and start-up. Loaded last. */
 (function (R) {
   'use strict';
-  (R.loaded = R.loaded || {})['app'] = '2026-12-26';
+  (R.loaded = R.loaded || {})['app'] = '2026-12-26.2';
 
   const U = R.util;
 
@@ -15,6 +15,7 @@
     weightRange: 90,
     barAnimated: false,
     scrollToDay: false,
+    tgtType: 'lift',
     sessionDraft: null,
     sessionPick: 'bench-press',
   };
@@ -143,9 +144,9 @@
   };
 
   /* ---------- Release check ---------- */
-  const BUILD = '2026-12-26';
-  const PARTS = ['index', 'css', 'util', 'data/exercises', 'data/foods', 'data/programs', 'store', 'cloud', 'charts',
-    'views/dashboard', 'views/plan', 'views/exercises', 'views/log', 'views/sessions', 'views/weight', 'views/settings', 'views/account', 'app'];
+  const BUILD = '2026-12-26.2';
+  const PARTS = ['index', 'css', 'util', 'data/exercises', 'data/foods', 'data/programs', 'data/science', 'data/formulas', 'store', 'cloud', 'charts', 'coach',
+    'views/dashboard', 'views/plan', 'views/exercises', 'views/log', 'views/sessions', 'views/weight', 'views/settings', 'views/account', 'views/goals', 'views/science', 'app'];
 
   /** Files that are missing or belong to another release */
   function staleFiles() {
@@ -196,7 +197,7 @@
   }
 
   /* ---------- Router ---------- */
-  const ROUTES = ['dashboard', 'plan', 'exercises', 'log', 'weight', 'settings', 'account'];
+  const ROUTES = ['dashboard', 'plan', 'exercises', 'log', 'weight', 'settings', 'account', 'goals', 'science'];
   let current = null;
 
   function route() {
@@ -220,7 +221,7 @@
     }
 
     document.querySelectorAll('[data-route]').forEach((a) => {
-      if (a.dataset.route === v) a.setAttribute('aria-current', 'page');
+      if (a.dataset.route === (v === 'science' ? 'goals' : v)) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     });
 

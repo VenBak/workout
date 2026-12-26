@@ -1,7 +1,7 @@
 /* Recomp: small SVG charts drawn to the width of their container. */
 (function (R) {
   'use strict';
-  (R.loaded = R.loaded || {})['charts'] = '2026-12-26';
+  (R.loaded = R.loaded || {})['charts'] = '2026-12-26.2';
 
   const U = R.util;
   const observers = [];

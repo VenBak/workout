@@ -1,7 +1,7 @@
 /* Recomp: overview page. */
 (function (R) {
   'use strict';
-  (R.loaded = R.loaded || {})['views/dashboard'] = '2026-12-26';
+  (R.loaded = R.loaded || {})['views/dashboard'] = '2026-12-26.2';
 
   const U = R.util;
   const M = R.metrics;
@@ -276,6 +276,7 @@
         <ol class="steps">
           <li><a href="#settings">Enter your BMR</a> once. It is used for every day's deficit.</li>
           <li><a href="#plan">Choose your training days</a> and the plan fills itself in.</li>
+          <li><a href="#goals">Pick a goal</a> to get weekly targets.</li>
           <li><a href="#log/${today}">Log today</a>: your workout, food and weight.</li>
         </ol>
         <p class="muted small">Want to look around first? <button class="link-btn" type="button" data-action="load-example">Load seven weeks of example data</button>. You can delete it in Settings.</p>
@@ -325,6 +326,7 @@
         ${barbell(planned, doneCount, animate)}
         ${weekStrip(built)}
       </section>
+      ${R.goalCardHTML()}
       ${scoreboard(built)}
       <div class="grid-2">
         <section class="panel">${todaySession(built)}</section>

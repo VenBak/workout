@@ -1,7 +1,7 @@
 /* Recomp: settings, BMR, custom foods and data. */
 (function (R) {
   'use strict';
-  (R.loaded = R.loaded || {})['views/settings'] = '2026-12-26';
+  (R.loaded = R.loaded || {})['views/settings'] = '2026-12-26.2';
 
   const U = R.util;
   const M = R.metrics;
@@ -107,8 +107,8 @@
           <section class="panel">
             <h2 class="panel-title">You</h2>
             <label class="field"><span class="field-label">Name</span><input type="text" data-s="name" value="${U.esc(s.name)}" placeholder="Used in the greeting" autocomplete="given-name"></label>
-            <div class="field"><span class="field-label" id="lbl-goal">Goal</span><div class="seg" role="group" aria-labelledby="lbl-goal">${seg('goal', s.goal, [['lose', 'Lose fat'], ['maintain', 'Maintain'], ['gain', 'Gain muscle']])}</div>
-              <p class="small muted">Decides which way the arrows on the overview count as good.</p></div>
+            <div class="field"><span class="field-label" id="lbl-goal">Body weight goal</span><div class="seg" role="group" aria-labelledby="lbl-goal">${seg('goal', s.goal, [['lose', 'Lose fat'], ['maintain', 'Maintain'], ['gain', 'Gain muscle']])}</div>
+              <p class="small muted">Decides which way the arrows on the overview count as good. What you train for is set under <a href="#goals">Goals</a>.</p></div>
             <div class="field"><span class="field-label" id="lbl-theme">Appearance</span><div class="seg" role="group" aria-labelledby="lbl-theme">${seg('theme', s.theme, [['auto', 'Match device'], ['light', 'Light'], ['dark', 'Dark']])}</div></div>
           </section>
 
@@ -278,7 +278,7 @@
         R.toast('Example data loaded. Have a look at the overview.');
         render(el);
       } else if (b.dataset.action === 'wipe') {
-        if (!confirm('Delete all logs, weigh-ins, settings, custom foods, custom exercises and your own sessions' + (R.cloud.user ? ' from this browser and from your account' : ' from this browser') + '? This cannot be undone.')) return;
+        if (!confirm('Delete all logs, weigh-ins, settings, custom foods, custom exercises your own sessions and targets' + (R.cloud.user ? ' from this browser and from your account' : ' from this browser') + '? This cannot be undone.')) return;
         R.store.reset();
         R.applyTheme();
         R.ui.barAnimated = false;

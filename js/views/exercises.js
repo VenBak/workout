@@ -1,7 +1,7 @@
 /* Recomp: exercise library. */
 (function (R) {
   'use strict';
-  (R.loaded = R.loaded || {})['views/exercises'] = '2026-12-26';
+  (R.loaded = R.loaded || {})['views/exercises'] = '2026-12-26.2';
 
   const U = R.util;
 
@@ -60,7 +60,7 @@
     const equipOpts = ['<option value="">Any equipment</option>'].concat(
       Object.keys(R.EQUIPMENT).map((k) => `<option value="${k}"${f.equip === k ? ' selected' : ''}>${R.EQUIPMENT[k]}</option>`)
     ).join('');
-    const typeSeg = [['', 'All'], ['compound', 'Compound'], ['isolation', 'Isolation'], ['cardio', 'Cardio'], ['stretch', 'Flexibility']]
+    const typeSeg = [['', 'All'], ['compound', 'Compound'], ['isolation', 'Isolation'], ['cardio', 'Cardio'], ['stretch', 'Flexibility'], ['power', 'Power']]
       .map(([v, l]) => `<button type="button" data-type="${v}" aria-pressed="${f.type === v}">${l}</button>`).join('');
 
     el.innerHTML = `

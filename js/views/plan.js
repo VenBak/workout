@@ -1,7 +1,7 @@
 /* Recomp: weekly plan page. */
 (function (R) {
   'use strict';
-  (R.loaded = R.loaded || {})['views/plan'] = '2026-12-26';
+  (R.loaded = R.loaded || {})['views/plan'] = '2026-12-26.2';
 
   const U = R.util;
   const BADGE = ['red', 'blue', 'yellow', 'green', 'white', 'red', 'blue'];

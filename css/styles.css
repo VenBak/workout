@@ -2,7 +2,7 @@
    Gym-floor palette: cool steel greys, IWF plate colours as accents, plate blue for actions. */
 
 :root {
-  --build: "2026-12-26";
+  --build: "2026-12-26.2";
   --bg: #E9ECEF;
   --surface: #FFFFFF;
   --surface-2: #F3F5F7;
@@ -140,7 +140,7 @@ main { padding: calc(32px + env(safe-area-inset-top, 0px)) clamp(16px, 4vw, 48px
     border-top: 1px solid rgba(255, 255, 255, .08);
   }
   .brand, .nav-foot { display: none; }
-  .nav ul { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; }
+  .nav ul { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; }
   .nav a.nav-link { flex-direction: column; gap: 3px; padding: 7px 2px 6px; font-size: .68rem; text-align: center; }
   .nav a.nav-link[aria-current="page"] { box-shadow: inset 0 3px 0 var(--nav-accent); }
   main { padding: calc(20px + env(safe-area-inset-top, 0px)) 16px calc(100px + env(safe-area-inset-bottom, 0px)); }
@@ -652,3 +652,48 @@ input[type="password"], input[type="email"] { font: inherit; font-size: 1rem; co
   .ses-in { width: 62px; }
   .ses-in.ses-reps { width: 112px; }
 }
+
+/* ---------- Goals and sources ---------- */
+@media (max-width: 860px) { .nav a.nav-link { font-size: .64rem; padding-left: 0; padding-right: 0; } }
+.goal-card { margin-top: 20px; }
+.goal-pick { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; min-width: 0; }
+.goal-pick .split-card { padding: 11px 14px; }
+.tips-switch { margin-top: 16px; }
+.wg-list, .tip-list, .note-list, .mus-list, .trend, .src-list { list-style: none; margin: 0; padding: 0; }
+.wg-list > li { padding: 12px 0; border-top: 1px solid var(--line); }
+.wg-list > li:first-child { border-top: 0; padding-top: 4px; }
+.wg-top { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 2px 14px; margin-bottom: 6px; font-size: .92rem; }
+.wg-top > span { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.wg-list li > p.small { margin: 6px 0 0; }
+.wg-short { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px 24px; }
+.wg-short > li { border: 0; padding: 0 !important; }
+.meter-done span { background: var(--good); }
+.goal-next, .extra { margin: 14px 0 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--blue-soft); font-size: .92rem; }
+.extra { background: var(--good-bg); }
+.extra-rest { background: var(--surface-2); }
+.notes-h { margin: 18px 0 6px; }
+.note-list li { padding: 5px 0; font-size: .9rem; color: var(--ink-2); }
+.last-week { margin-top: 14px; }
+.tip-list li { display: grid; gap: 2px; padding: 9px 0; border-top: 1px solid var(--line); font-size: .92rem; }
+.tip-list li:first-child { border-top: 0; padding-top: 0; }
+.mus-list li { display: grid; grid-template-columns: 110px minmax(0, 1fr) 76px; gap: 10px; align-items: center; padding: 4px 0; font-size: .84rem; }
+.mus-n { text-align: right; font-variant-numeric: tabular-nums; }
+.tgt .actions { margin-top: 8px; }
+.tgt-form { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.tgt-form .field { flex: 0 1 130px; }
+.tgt-form .field.grow { flex: 1 1 220px; }
+.trend li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 7px 0; border-top: 1px solid var(--line); font-size: .92rem; }
+.trend li:first-child { border-top: 0; }
+.aim { margin: 0 0 8px; padding: 7px 10px; border-radius: var(--radius-sm); background: var(--blue-soft); font-size: .88rem; }
+.aim-done { background: var(--good-bg); }
+.why { font-size: .84rem; white-space: nowrap; }
+.sci-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin: 16px 0; }
+.sci { scroll-margin-top: 16px; }
+.sci:focus { outline: 2px solid var(--blue); outline-offset: 2px; }
+.sci > p { max-width: 75ch; }
+.formula { overflow-x: auto; padding: 8px 2px; font-size: 1.12rem; }
+.formula math { display: block math; }
+.sci-you { margin: 8px 0 12px; padding: 10px 14px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.sci-you p { margin: 0; }
+.src-list li { display: grid; gap: 1px; padding: 8px 0; border-top: 1px solid var(--line); }
+@media (max-width: 1000px) { .goals-chosen > .stack:first-child { order: 2; } }

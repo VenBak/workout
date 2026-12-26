@@ -5,7 +5,7 @@
    add sets. Every split keeps weekly pulling sets at or above pressing sets. */
 (function (R) {
   'use strict';
-  (R.loaded = R.loaded || {})['data/programs'] = '2026-12-26';
+  (R.loaded = R.loaded || {})['data/programs'] = '2026-12-26.2';
 
   const ROLES = {
     main: { label: 'Main lift', sets: 3, reps: '5–8', effort: 'Stop 1–2 reps before failure', rest: '2–3 min rest', min: 3.2 },
@@ -349,7 +349,7 @@
     built.days.forEach((d) => {
       const today = {};
       d.slots.forEach((s) => {
-        if (s.ex.type === 'cardio' || s.ex.type === 'stretch' || s.role === 'prehab') return;
+        if (s.ex.type === 'cardio' || s.ex.type === 'stretch' || s.ex.type === 'power' || s.role === 'prehab') return;
         today[s.ex.muscle] = (today[s.ex.muscle] || 0) + s.sets;
         s.ex.sec.forEach((m) => { today[m] = (today[m] || 0) + s.sets * 0.5; });
       });

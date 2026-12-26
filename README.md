@@ -59,6 +59,10 @@ python3 -m http.server 8000
 # then open http://localhost:8000
 ```
 
+## Goals, tips and their sources
+
+On the Goals page you pick up to three training goals (muscle, bodybuilding, strength, sport performance, injury resistance, easing back from pain). `js/coach.js` turns the log into weekly targets, next-set targets and forecasts. Every rule, formula and source is in `js/data/science.js` and shown on the "How it works" page, together with your own numbers. The full literature review is in `docs/`.
+
 ## Accounts, database and reminders
 
 The website is static, and a web page cannot talk to MongoDB directly, so the `server/` folder holds a small API that does. It runs on Vercel's free Hobby plan. Until you set it up, the site works as before with everything in the browser.

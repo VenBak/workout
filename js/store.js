@@ -2,7 +2,7 @@
    The working copy lives in localStorage under one key; cloud.js syncs it when signed in. */
 (function (R) {
   'use strict';
-  (R.loaded = R.loaded || {})['store'] = '2026-12-26';
+  (R.loaded = R.loaded || {})['store'] = '2026-12-26.2';
 
   const U = R.util;
   const KEY = 'recomp:data:v1';
@@ -12,6 +12,8 @@
       version: 1,
       settings: {
         name: '',
+        goals: [], // training goals, up to three; see js/data/science.js
+        tips: true, // next-set targets in the log
         goal: 'lose', // lose | maintain | gain
         bmr: null,
         baseline: 0, // everyday activity on top of BMR, kcal/day
@@ -26,6 +28,7 @@
       customFoods: [],
       customExercises: [],
       customSessions: [],
+      targets: [],
     };
   }
 
@@ -107,6 +110,8 @@
     if (!['lose', 'maintain', 'gain'].includes(s.goal)) s.goal = 'lose';
     if (!['auto', 'light', 'dark'].includes(s.theme)) s.theme = 'auto';
     if (!['rolling', 'calendar'].includes(s.compareMode)) s.compareMode = 'rolling';
+    s.goals = Array.from(new Set(Array.isArray(s.goals) ? s.goals : [])).filter((g) => R.TRAINING_GOALS.some((x) => x.id === g)).slice(0, 3);
+    s.tips = s.tips !== false;
     if (!U.isKey(s.lastBackup)) s.lastBackup = null;
 
     const p = Object.assign({}, base.plan, raw.plan || {});
@@ -150,8 +155,16 @@
       .filter((c) => c && typeof c.name === 'string' && c.name.trim())
       .map(normalizeSession);
 
+    const targets = (Array.isArray(raw.targets) ? raw.targets : [])
+      .filter((t) => t && ['lift', 'weight'].includes(t.type) && Number(t.value) > 0 && Number(t.start) > 0 && U.isKey(t.by))
+      .map((t) => ({
+        id: typeof t.id === 'string' && /^target-[a-z0-9]+$/.test(t.id) ? t.id : `target-${U.uid()}`,
+        type: t.type, exId: typeof t.exId === 'string' ? t.exId : '', name: typeof t.name === 'string' ? t.name.slice(0, 80) : '',
+        value: Number(t.value), by: t.by, start: Number(t.start),
+      }));
+
     // Unknown parts come from a newer release on another device: carry them along untouched
-    return Object.assign({}, raw, { version: 1, settings: s, plan: p, logs, customFoods, customExercises, customSessions });
+    return Object.assign({}, raw, { version: 1, settings: s, plan: p, logs, customFoods, customExercises, customSessions, targets });
   }
 
   function isEmptyDay(d) {

@@ -1,7 +1,7 @@
 /* Recomp: calendar and day log (workout, food and energy, weight). */
 (function (R) {
   'use strict';
-  (R.loaded = R.loaded || {})['views/log'] = '2026-12-26';
+  (R.loaded = R.loaded || {})['views/log'] = '2026-12-26.2';
 
   const U = R.util;
   const M = R.metrics;
@@ -83,6 +83,15 @@
       <p class="cal-legend small muted"><span class="key key-bar"></span>Trained <span class="key key-num">−420</span>Net calories, green when on track for your goal <span class="key key-w">82.4</span>Weight</p>`;
   }
 
+  /** Target for this exercise, based on last time */
+  function aimHTML(ex, k) {
+    if (!R.state.settings.tips) return '';
+    const a = R.coach.aim(ex, k);
+    if (!a) return '';
+    const done = R.coach.beaten(ex, a);
+    return `<p class="aim${done ? ' aim-done' : ''}"><strong>${done ? 'Target reached' : 'Aim for'}</strong> ${U.esc(a.text)} <a class="why" href="#science/${a.kind === 'deload' ? 'deload' : 'aim'}">Why?</a></p>`;
+  }
+
   /* ---------- Workout ---------- */
   function workoutHTML(k) {
     const d = view(k);
@@ -114,6 +123,7 @@
           <button class="icon-btn" type="button" data-action="rm-ex" data-ei="${ei}" aria-label="Remove ${U.esc(ex.name)}">${X_ICON}</button>
         </div>
         ${info.length ? `<p class="small muted">${info.join(' ')}</p>` : ''}
+        <div data-aim="${ei}">${aimHTML(ex, k)}</div>
         ${R.exImageHTML(R.exById[ex.id]) ? `<details class="ex-more"><summary>Show me</summary>${R.exImageHTML(R.exById[ex.id])}</details>` : ''}
         ${ex.sets.length ? `<table class="sets"><thead><tr><th scope="col">Set</th><th scope="col">${c1}</th><th scope="col">${c2}</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead><tbody>${rows}</tbody></table>` : ''}
         <button class="btn btn-small btn-quiet" type="button" data-action="add-set" data-ei="${ei}">Add set</button>
@@ -304,6 +314,8 @@
         const d = day();
         const set = d.workout.exercises[Number(t.dataset.ei)].sets[Number(t.dataset.si)];
         set[t.dataset.k] = t.value.trim();
+        const slot = $(`[data-aim="${t.dataset.ei}"]`);
+        if (slot) slot.innerHTML = aimHTML(d.workout.exercises[Number(t.dataset.ei)], k);
         if (t.value.trim() && !d.workout.done) {
           d.workout.done = true;
           const sw = $('[data-f="done"]');

@@ -1,7 +1,7 @@
 /* Recomp: weight log and trend. */
 (function (R) {
   'use strict';
-  (R.loaded = R.loaded || {})['views/weight'] = '2026-12-26';
+  (R.loaded = R.loaded || {})['views/weight'] = '2026-12-26.2';
 
   const U = R.util;
   const M = R.metrics;

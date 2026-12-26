@@ -1,7 +1,7 @@
 /* Recomp: the person's own sessions. Built on the Plan page, picked in the Log. */
 (function (R) {
   'use strict';
-  (R.loaded = R.loaded || {})['views/sessions'] = '2026-12-26';
+  (R.loaded = R.loaded || {})['views/sessions'] = '2026-12-26.2';
 
   const U = R.util;
   const CORE = ['abs', 'obliques', 'lowerback'];
@@ -11,6 +11,7 @@
     if (!ex) return 'iso';
     if (ex.type === 'cardio') return 'cardio';
     if (ex.type === 'stretch') return 'stretch';
+    if (ex.type === 'power') return 'secondary';
     if (ex.muscle === 'rotatorcuff') return 'prehab';
     if (ex.type === 'compound') return ex.equip === 'barbell' ? 'main' : 'secondary';
     return CORE.includes(ex.muscle) ? 'core' : 'iso';

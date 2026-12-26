@@ -2,7 +2,7 @@
    Each exercise: id, name, muscle (primary), sec (also works), equip, type, tip, vars (variations), dose/side (optional). */
 (function (R) {
   'use strict';
-  (R.loaded = R.loaded || {})['data/exercises'] = '2026-12-26';
+  (R.loaded = R.loaded || {})['data/exercises'] = '2026-12-26.2';
 
   R.MUSCLES = [
     { id: 'chest', name: 'Chest', group: 'Upper body push', about: 'Pressing moves the most weight; flyes load the chest in its stretched position. Incline work shifts emphasis to the upper chest.' },
@@ -26,6 +26,7 @@
     { id: 'lowerback', name: 'Lower back', group: 'Core', about: 'Gets heavy work from squats and hinges. Back extensions add volume without much fatigue.' },
     { id: 'neck', name: 'Neck', group: 'Other', about: 'Optional. Start very light; the neck adapts quickly but is easy to strain.' },
     { id: 'mobility', name: 'Flexibility and mobility', group: 'Other', about: 'Do these after training or on rest days, when the muscles are warm. Stretch to mild tension, never pain, and keep breathing.' },
+    { id: 'power', name: 'Jumps, throws and sprints', group: 'Other', about: 'For speed and power. Do them fresh, before lifting, with full rest, and stop when you slow down.' },
     { id: 'cardio', name: 'Cardio and conditioning', group: 'Other', about: 'Burns extra energy on a cut. Low-impact options interfere least with leg training.' },
   ];
 
@@ -38,7 +39,7 @@
     other: 'Other kit',
   };
 
-  R.TYPES = { compound: 'Compound', isolation: 'Isolation', cardio: 'Cardio', stretch: 'Flexibility' };
+  R.TYPES = { compound: 'Compound', isolation: 'Isolation', cardio: 'Cardio', stretch: 'Flexibility', power: 'Power' };
 
   const E = (id, name, muscle, sec, equip, type, tip, vars, extra) =>
     Object.assign({ id, name, muscle, sec: sec || [], equip, type, tip, vars: vars || [] }, extra || {});
@@ -464,12 +465,28 @@
       'On your back, ankle on the opposite knee, pull the thigh towards you.', [], { dose: '30–45 s', side: 'per side' }),
     E('butterfly-stretch', 'Butterfly groin stretch', 'mobility', ['adductors', 'lowerback'], 'bodyweight', 'stretch',
       'Sit with the soles of the feet together and lean forward gently.', [], { dose: '45–60 s' }),
+    E('single-leg-balance', 'Single-leg balance', 'mobility', ['calves', 'glutes'], 'bodyweight', 'stretch',
+      'Stand on one leg with a soft knee. Close your eyes or stand on a cushion to make it harder.', [], { dose: '30–45 s', side: 'per leg' }),
+
+    // Power
+    E('box-jump', 'Box jump', 'power', ['quads', 'glutes', 'calves'], 'other', 'power',
+      'Swing the arms, land softly with both feet and step down. Pick a height you can land on quietly.', ['Lower box', 'Seated box jump'], { dose: '3–5' }),
+    E('broad-jump', 'Broad jump', 'power', ['glutes', 'quads', 'hamstrings'], 'bodyweight', 'power',
+      'Jump forward as far as you can and hold the landing for two seconds.', ['Two or three jumps in a row'], { dose: '3–5' }),
+    E('jump-squat', 'Jump squat', 'power', ['quads', 'glutes', 'calves'], 'bodyweight', 'power',
+      'Dip a quarter of the way and jump as high as you can. Reset between repetitions.', ['Holding light dumbbells'], { dose: '4–6' }),
+    E('medball-slam', 'Medicine ball slam', 'power', ['lats', 'abs'], 'other', 'power',
+      'Reach tall, then throw the ball at the floor with your whole body. Keep it lower if overhead bothers your shoulder.', ['Rotational slam'], { dose: '5–8' }),
+    E('medball-chest-pass', 'Medicine ball chest pass', 'power', ['chest', 'triceps'], 'other', 'power',
+      'Push the ball away from the chest as fast as you can, against a wall or to a partner.', ['Kneeling chest pass'], { dose: '5–8' }),
+    E('sprint', 'Short sprint', 'power', ['hamstrings', 'glutes', 'calves'], 'bodyweight', 'power',
+      'Build up over a few runs before going fast. Walk back and rest fully between sprints.', ['Hill sprint', 'Sled sprint'], { dose: '20–30 m' }),
     E('calf-wall-stretch', 'Wall calf stretch', 'mobility', ['calves'], 'bodyweight', 'stretch',
       'Hands on a wall, back leg straight, heel pressed into the floor.', [], { dose: '30–45 s', side: 'per leg' }),
   ];
 
   /* Pictures: images/exercises/<id>.webp shows both ends of the movement */
-  const NO_IMAGE = ['landmine-press', 'machine-lateral-raise', 'dead-hang', 'copenhagen-plank', 'tibialis-raise', 'bird-dog'];
+  const NO_IMAGE = ['landmine-press', 'machine-lateral-raise', 'dead-hang', 'copenhagen-plank', 'tibialis-raise', 'bird-dog', 'single-leg-balance', 'sprint'];
   R.exImageHTML = (e) => (!e || e.custom || NO_IMAGE.includes(e.id) ? ''
     : `<img class="ex-img" src="images/exercises/${e.id}.webp" alt="${R.util.esc(e.name)}, both ends of the movement" loading="lazy" onerror="this.remove()">`);
 
