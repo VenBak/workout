@@ -1,7 +1,7 @@
 /* Recomp: exercise library. */
 (function (R) {
   'use strict';
-  (R.loaded = R.loaded || {})['views/exercises'] = '2026-12-25';
+  (R.loaded = R.loaded || {})['views/exercises'] = '2026-12-26';
 
   const U = R.util;
 

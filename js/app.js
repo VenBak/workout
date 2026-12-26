@@ -1,7 +1,7 @@
 /* Recomp: routing, shared actions and start-up. Loaded last. */
 (function (R) {
   'use strict';
-  (R.loaded = R.loaded || {})['app'] = '2026-12-25';
+  (R.loaded = R.loaded || {})['app'] = '2026-12-26';
 
   const U = R.util;
 
@@ -15,6 +15,8 @@
     weightRange: 90,
     barAnimated: false,
     scrollToDay: false,
+    sessionDraft: null,
+    sessionPick: 'bench-press',
   };
 
   R.applyTheme = () => {
@@ -26,27 +28,34 @@
   const emptySets = (n) => Array.from({ length: n }, () => ({ kg: '', reps: '' }));
 
   R.actions = {
-    /** Fill a day with a plan session. Returns false if the person cancels. */
-    logPlanDay(k, idx) {
-      const built = R.program.build(R.state.plan);
-      const pd = built.days[idx];
-      if (!pd) return false;
+    /** Put a list of exercises in a day. Returns false if the person cancels. */
+    fillDay(k, name, exercises) {
       const d = R.store.ensureDay(k);
       const logged = d.workout.exercises.some((e) => e.sets.some((s) => s.kg !== '' || s.reps !== ''));
       if (d.workout.exercises.length && !confirm(logged
-        ? `Replace the exercises and sets already logged for ${U.fmtDate(k)} with ${pd.name}?`
-        : `Replace the exercises listed for ${U.fmtDate(k)} with ${pd.name}?`)) return false;
-      d.workout.exercises = pd.slots.map((s) => ({
+        ? `Replace the exercises and sets already logged for ${U.fmtDate(k)} with ${name}?`
+        : `Replace the exercises listed for ${U.fmtDate(k)} with ${name}?`)) return false;
+      d.workout.exercises = exercises;
+      d.workout.title = name;
+      d.workout.done = true;
+      R.store.save();
+      R.toast(`${name} added to ${U.fmtDate(k)}.`);
+      return true;
+    },
+
+    logPlanDay(k, idx) {
+      const pd = R.program.build(R.state.plan).days[idx];
+      return !!pd && R.actions.fillDay(k, pd.name, pd.slots.map((s) => ({
         id: s.ex.id,
         name: s.ex.name,
         target: R.program.dose(s),
         sets: emptySets(s.ex.type === 'cardio' || s.role === 'cardio' ? 1 : s.sets),
-      }));
-      d.workout.title = pd.name;
-      d.workout.done = true;
-      R.store.save();
-      R.toast(`${pd.name} added to ${U.fmtDate(k)}.`);
-      return true;
+      })));
+    },
+
+    logSession(k, id) {
+      const s = R.state.customSessions.find((x) => x.id === id);
+      return !!s && R.actions.fillDay(k, s.name, s.items.map((it) => ({ id: it.id, name: it.name, target: R.sessions.doseOf(it), sets: emptySets(it.sets) })));
     },
 
     addExerciseToDay(k, exId, quiet) {
@@ -134,9 +143,9 @@
   };
 
   /* ---------- Release check ---------- */
-  const BUILD = '2026-12-25';
+  const BUILD = '2026-12-26';
   const PARTS = ['index', 'css', 'util', 'data/exercises', 'data/foods', 'data/programs', 'store', 'cloud', 'charts',
-    'views/dashboard', 'views/plan', 'views/exercises', 'views/log', 'views/weight', 'views/settings', 'views/account', 'app'];
+    'views/dashboard', 'views/plan', 'views/exercises', 'views/log', 'views/sessions', 'views/weight', 'views/settings', 'views/account', 'app'];
 
   /** Files that are missing or belong to another release */
   function staleFiles() {

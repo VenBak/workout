@@ -1,7 +1,7 @@
 /* Recomp: account page: sign-in, email address and reminders. */
 (function (R) {
   'use strict';
-  (R.loaded = R.loaded || {})['views/account'] = '2026-12-25';
+  (R.loaded = R.loaded || {})['views/account'] = '2026-12-26';
 
   const U = R.util;
   const C = R.cloud;

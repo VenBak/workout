@@ -1,7 +1,7 @@
 /* Recomp: calendar and day log (workout, food and energy, weight). */
 (function (R) {
   'use strict';
-  (R.loaded = R.loaded || {})['views/log'] = '2026-12-25';
+  (R.loaded = R.loaded || {})['views/log'] = '2026-12-26';
 
   const U = R.util;
   const M = R.metrics;
@@ -89,7 +89,9 @@
     const w = d.workout;
     const built = R.program.build(R.state.plan);
     const planDay = built.days.find((x) => x.weekday === U.wd(k));
-    const fillOpts = built.days.map((x) => `<option value="${x.idx}"${planDay && planDay.idx === x.idx ? ' selected' : ''}>${U.esc(x.name)} (${U.WD[x.weekday]})</option>`).join('');
+    const own = R.state.customSessions;
+    const fillOpts = `<optgroup label="Your plan">${built.days.map((x) => `<option value="${x.idx}"${planDay && planDay.idx === x.idx ? ' selected' : ''}>${U.esc(x.name)} (${U.WD[x.weekday]})</option>`).join('')}</optgroup>${own.length
+      ? `<optgroup label="Your own sessions">${own.map((s) => `<option value="${s.id}">${U.esc(s.name)} (about ${R.sessions.minutes(s.items).total} min)</option>`).join('')}</optgroup>` : ''}`;
 
     const exs = w.exercises.map((ex, ei) => {
       const [c1, c2] = repLabel(ex);
@@ -125,11 +127,11 @@
       <div class="form-row">
         <label class="field grow"><span class="field-label">Session name</span><input type="text" data-f="title" value="${U.esc(w.title)}" placeholder="${planDay ? U.esc(planDay.name) : 'For example: Upper A'}"></label>
         <div class="field">
-          <label class="field-label" for="fill-sel">Fill from the plan</label>
+          <label class="field-label" for="fill-sel">Choose a session</label>
           <div class="inline-group"><select id="fill-sel">${fillOpts}</select><button class="btn btn-small" type="button" data-action="fill">Fill in</button></div>
         </div>
       </div>
-      ${exs ? `<ol class="log-ex-list">${exs}</ol>` : '<p class="empty small">No exercises yet. Fill them in from the plan or add them one by one.</p>'}
+      ${exs ? `<ol class="log-ex-list">${exs}</ol>` : '<p class="empty small">No exercises yet. Choose a session above or add them one by one.</p>'}
       <div class="inline-group add-ex">
         <label class="sr-only" for="add-ex-sel">Exercise to add</label>
         <select id="add-ex-sel">${R.exerciseOptionsHTML(R.ui.lastEx)}</select>
@@ -380,7 +382,8 @@
       const a = b.dataset.action;
       const d = R.store.day(k);
       if (a === 'fill') {
-        if (R.actions.logPlanDay(k, Number($('#fill-sel').value))) { refreshWorkout(); refreshCal(); }
+        const pick = $('#fill-sel').value;
+        if (pick.startsWith('session-') ? R.actions.logSession(k, pick) : R.actions.logPlanDay(k, Number(pick))) { refreshWorkout(); refreshCal(); }
       } else if (a === 'add-ex') {
         const id = $('#add-ex-sel').value;
         R.ui.lastEx = id;

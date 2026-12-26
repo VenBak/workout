@@ -3,7 +3,7 @@
    version both sides agreed on; comparing against it shows what changed on each side. */
 (function (R) {
   'use strict';
-  (R.loaded = R.loaded || {})['cloud'] = '2026-12-25';
+  (R.loaded = R.loaded || {})['cloud'] = '2026-12-26';
 
   const API = (R.API_URL || '').replace(/\/$/, '');
   const AKEY = 'recomp:account:v1'; // {token, user}

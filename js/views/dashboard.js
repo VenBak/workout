@@ -1,7 +1,7 @@
 /* Recomp: overview page. */
 (function (R) {
   'use strict';
-  (R.loaded = R.loaded || {})['views/dashboard'] = '2026-12-25';
+  (R.loaded = R.loaded || {})['views/dashboard'] = '2026-12-26';
 
   const U = R.util;
   const M = R.metrics;

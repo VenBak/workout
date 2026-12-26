@@ -2,7 +2,7 @@
    The working copy lives in localStorage under one key; cloud.js syncs it when signed in. */
 (function (R) {
   'use strict';
-  (R.loaded = R.loaded || {})['store'] = '2026-12-25';
+  (R.loaded = R.loaded || {})['store'] = '2026-12-26';
 
   const U = R.util;
   const KEY = 'recomp:data:v1';
@@ -25,6 +25,7 @@
       logs: {},
       customFoods: [],
       customExercises: [],
+      customSessions: [],
     };
   }
 
@@ -80,6 +81,21 @@
     };
   }
 
+  function normalizeSession(c) {
+    const int = (v, max, def) => (Number(v) >= 1 && Number(v) <= max ? Math.round(Number(v)) : def);
+    return {
+      id: typeof c.id === 'string' && /^session-[a-z0-9]+$/.test(c.id) ? c.id : `session-${U.uid()}`,
+      name: c.name.trim().slice(0, 60),
+      items: (Array.isArray(c.items) ? c.items : []).filter((x) => x && typeof x.id === 'string').map((x) => ({
+        id: x.id,
+        name: typeof x.name === 'string' && x.name ? x.name : R.exById[x.id] ? R.exById[x.id].name : 'Exercise',
+        sets: int(x.sets, 20, 3),
+        reps: (typeof x.reps === 'string' ? x.reps.trim().slice(0, 30) : '') || '8–12',
+        min: x.min == null ? null : int(x.min, 300, 20),
+      })),
+    };
+  }
+
   function normalize(raw) {
     const base = defaults();
     if (!raw || typeof raw !== 'object') return base;
@@ -130,7 +146,12 @@
       .filter((c) => c && typeof c.name === 'string' && c.name.trim())
       .map(normalizeExercise);
 
-    return { version: 1, settings: s, plan: p, logs, customFoods, customExercises };
+    const customSessions = (Array.isArray(raw.customSessions) ? raw.customSessions : [])
+      .filter((c) => c && typeof c.name === 'string' && c.name.trim())
+      .map(normalizeSession);
+
+    // Unknown parts come from a newer release on another device: carry them along untouched
+    return Object.assign({}, raw, { version: 1, settings: s, plan: p, logs, customFoods, customExercises, customSessions });
   }
 
   function isEmptyDay(d) {
@@ -258,6 +279,19 @@
       const ov = R.state.plan.overrides;
       Object.keys(ov).forEach((k) => { if (ov[k] === id) delete ov[k]; });
       R.registerCustomExercises(R.state.customExercises);
+      save();
+    },
+    /** Add a session, or replace the one with the same id */
+    saveSession(c) {
+      const s = normalizeSession(c);
+      const list = R.state.customSessions;
+      const at = list.findIndex((x) => x.id === s.id);
+      if (at < 0) list.push(s); else list[at] = s;
+      save();
+      return s;
+    },
+    removeSession(id) {
+      R.state.customSessions = R.state.customSessions.filter((x) => x.id !== id);
       save();
     },
     /** One row per logged day, for a spreadsheet */

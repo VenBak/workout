@@ -1,7 +1,7 @@
 /* Recomp: weekly plan page. */
 (function (R) {
   'use strict';
-  (R.loaded = R.loaded || {})['views/plan'] = '2026-12-25';
+  (R.loaded = R.loaded || {})['views/plan'] = '2026-12-26';
 
   const U = R.util;
   const BADGE = ['red', 'blue', 'yellow', 'green', 'white', 'red', 'blue'];
@@ -174,6 +174,7 @@
               ${splitCards}
             </fieldset>
           </section>
+          <div id="own-sessions" class="stack own-sessions"></div>
           <div class="week-head">
             <h2 class="h2">The week</h2>
             ${hasSwaps ? '<button class="btn btn-quiet btn-small" type="button" data-action="reset-swaps">Undo exercise swaps</button>' : ''}
@@ -187,6 +188,8 @@
           ${guidelines()}
         </aside>
       </div>`;
+
+    R.sessions.mount(el.querySelector('#own-sessions'));
 
     const rerender = (focusSel) => {
       render(el);

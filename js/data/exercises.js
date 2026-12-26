@@ -2,7 +2,7 @@
    Each exercise: id, name, muscle (primary), sec (also works), equip, type, tip, vars (variations), dose/side (optional). */
 (function (R) {
   'use strict';
-  (R.loaded = R.loaded || {})['data/exercises'] = '2026-12-25';
+  (R.loaded = R.loaded || {})['data/exercises'] = '2026-12-26';
 
   R.MUSCLES = [
     { id: 'chest', name: 'Chest', group: 'Upper body push', about: 'Pressing moves the most weight; flyes load the chest in its stretched position. Incline work shifts emphasis to the upper chest.' },

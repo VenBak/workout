@@ -1,7 +1,7 @@
 /* Recomp: settings, BMR, custom foods and data. */
 (function (R) {
   'use strict';
-  (R.loaded = R.loaded || {})['views/settings'] = '2026-12-25';
+  (R.loaded = R.loaded || {})['views/settings'] = '2026-12-26';
 
   const U = R.util;
   const M = R.metrics;
@@ -278,7 +278,7 @@
         R.toast('Example data loaded. Have a look at the overview.');
         render(el);
       } else if (b.dataset.action === 'wipe') {
-        if (!confirm('Delete all logs, weigh-ins, settings, custom foods and custom exercises' + (R.cloud.user ? ' from this browser and from your account' : ' from this browser') + '? This cannot be undone.')) return;
+        if (!confirm('Delete all logs, weigh-ins, settings, custom foods, custom exercises and your own sessions' + (R.cloud.user ? ' from this browser and from your account' : ' from this browser') + '? This cannot be undone.')) return;
         R.store.reset();
         R.applyTheme();
         R.ui.barAnimated = false;

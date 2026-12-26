@@ -8,7 +8,7 @@ No build step and no dependencies for the site itself. Data is stored in your br
 
 **Plan.** Choose 1 to 7 training days, which weekdays, and how long a session can be. Recomp picks an evidence-based split for that number of days (full body for 1–3 days, upper/lower for 4, upper/lower plus push/pull/legs for 5, push/pull/legs twice for 6), and you can switch to the alternatives. With fewer days, each session covers more muscles; with short sessions, lower-priority exercises are dropped first; with time to spare, sets are added. Small isolation exercises are paired into supersets to save time.
 
-The plan is built to be easy on the shoulders: one heavy press per upper day, dumbbell and machine presses as defaults, a light rotator-cuff warm-up before pressing, face pulls that are never cut, and at least as many pulling sets as pressing sets each week. Every exercise can be swapped for another that trains the same muscle. A side panel shows weekly sets per muscle against the 10–20 set range and the pressing-to-pulling balance.
+The plan is built to be easy on the shoulders: one heavy press per upper day, dumbbell and machine presses as defaults, a light rotator-cuff warm-up before pressing, face pulls that are never cut, and at least as many pulling sets as pressing sets each week. Every exercise can be swapped for another that trains the same muscle. You can also build your own sessions from any exercises, name them, see an estimated duration and pick them in the log. A side panel shows weekly sets per muscle against the 10–20 set range and the pressing-to-pulling balance.
 
 **Exercises.** Over 130 exercises, including stretches, across 22 groups, with pictures, and you can add your own, each with the muscles it also works, a form tip and variations. Filter by muscle, equipment and type, and add any exercise to today's log.
 
@@ -104,6 +104,7 @@ js/store.js             localStorage persistence and derived numbers
 js/charts.js            Small SVG charts
 js/config.js            Address of the account server
 js/cloud.js             Sign-in and syncing
+js/views/sessions.js    Your own sessions: builder and time estimate
 js/views/*.js           One file per page
 images/exercises/       Exercise pictures
 server/                 Accounts, database and reminder emails (deployed to Vercel)

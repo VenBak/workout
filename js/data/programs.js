@@ -5,7 +5,7 @@
    add sets. Every split keeps weekly pulling sets at or above pressing sets. */
 (function (R) {
   'use strict';
-  (R.loaded = R.loaded || {})['data/programs'] = '2026-12-25';
+  (R.loaded = R.loaded || {})['data/programs'] = '2026-12-26';
 
   const ROLES = {
     main: { label: 'Main lift', sets: 3, reps: '5–8', effort: 'Stop 1–2 reps before failure', rest: '2–3 min rest', min: 3.2 },
