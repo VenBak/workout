@@ -1,6 +1,7 @@
 /* Recomp: overview page. */
 (function (R) {
   'use strict';
+  (R.loaded = R.loaded || {})['views/dashboard'] = '2026-12-25';
 
   const U = R.util;
   const M = R.metrics;
@@ -281,6 +282,22 @@
       </section>` : '';
 
     const mode = R.state.settings.compareMode;
+
+    const allW = M.weights();
+    let wFrom = U.addDays(today, -59);
+    let wPts = allW.filter((p) => p.k >= wFrom);
+    let wTitle = 'Weight, last 60 days';
+    if (!wPts.length && allW.length) {
+      wPts = allW;
+      wFrom = allW[0].k;
+      wTitle = 'Weight, all weigh-ins';
+    }
+
+    const st = R.store.stats();
+    const lastBackup = R.state.settings.lastBackup;
+    const backupNote = !R.cloud.user && st.days >= 7 && (!lastBackup || U.dayNum(lastBackup, today) > 14)
+      ? `<p class="notice notice-backup">${lastBackup ? `Your last backup was on ${U.fmtDate(lastBackup, { day: 'numeric', month: 'long' })}.` : 'You have not exported a backup yet.'} Your logs live only in this browser, so <a href="#settings">export a backup in Settings</a> now and then${R.cloud.available ? ', or <a href="#account">sign in</a> to keep them safe' : ''}.</p>`
+      : '';
     const weekText = doneCount === 0
       ? `Nothing on the bar yet. Each session you log this week adds a plate.`
       : doneCount >= planned
@@ -299,6 +316,7 @@
         </div>
       </header>
       ${onboarding}
+      ${backupNote}
       <section class="hero panel" aria-labelledby="bar-title">
         <div class="hero-head">
           <h2 id="bar-title" class="h2">This week's bar</h2>
@@ -314,7 +332,7 @@
       </div>
       <div class="grid-2">
         <section class="panel">
-          <div class="panel-head"><h2 class="panel-title">Weight, last 60 days</h2><a class="small" href="#weight">All weigh-ins</a></div>
+          <div class="panel-head"><h2 class="panel-title">${wTitle}</h2><a class="small" href="#weight">All weigh-ins</a></div>
           <div class="chart-box" id="dash-weight"></div>
         </section>
         <section class="panel">
@@ -324,14 +342,15 @@
       </div>`;
 
     // Charts
-    const from = U.addDays(today, -59);
-    const pts = M.weights().filter((p) => p.k >= from).map((p) => ({ k: p.k, y: p.w }));
+    const pts = wPts.map((p) => ({ k: p.k, y: p.w }));
     const wBox = el.querySelector('#dash-weight');
-    if (pts.length >= 2) {
-      R.charts.mount(wBox, (w) => R.charts.line(w, { from, to: today, points: pts, avgDays: 7, unit: 'kg', label: 'Weight over the last 60 days with 7-day average' }));
-      wBox.insertAdjacentHTML('afterend', '<p class="chart-legend"><span class="key key-line"></span>7-day average <span class="key key-dot"></span>Weigh-ins</p>');
+    if (pts.length) {
+      R.charts.mount(wBox, (w) => R.charts.line(w, { from: wFrom, to: today, points: pts, avgDays: 7, unit: 'kg', label: `${wTitle}, with 7-day average` }));
+      wBox.insertAdjacentHTML('afterend', pts.length >= 2
+        ? '<p class="chart-legend"><span class="key key-line"></span>7-day average <span class="key key-dot"></span>Weigh-ins</p>'
+        : '<p class="chart-legend">One weigh-in so far. The trend line starts with the second.</p>');
     } else {
-      wBox.innerHTML = `<p class="empty">Log your weight a few times and the trend shows up here. <a href="#weight">Add a weigh-in</a></p>`;
+      wBox.innerHTML = `<p class="empty">No weigh-ins yet. Each one you log shows up here as a point. <a href="#weight">Add a weigh-in</a></p>`;
     }
 
     const dKeys = U.range(U.addDays(today, -13), today);

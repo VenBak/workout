@@ -1,6 +1,7 @@
 /* Recomp: weight log and trend. */
 (function (R) {
   'use strict';
+  (R.loaded = R.loaded || {})['views/weight'] = '2026-12-25';
 
   const U = R.util;
   const M = R.metrics;
@@ -72,21 +73,33 @@
         <h2 class="panel-title">Trend</h2>
         <div class="seg seg-small" role="group" aria-label="Chart range">${seg}</div>
       </div>
+      <p class="small muted chart-note" id="w-note" hidden></p>
       <div class="chart-box" id="w-chart"></div>
-      <p class="chart-legend"><span class="key key-line"></span>7-day average <span class="key key-dot"></span>Weigh-ins</p>`;
+      <p class="chart-legend" id="w-legend"><span class="key key-line"></span>7-day average <span class="key key-dot"></span>Weigh-ins</p>`;
   }
 
   function drawChart(el) {
     const box = el.querySelector('#w-chart');
+    const note = el.querySelector('#w-note');
+    const legend = el.querySelector('#w-legend');
     const today = U.today();
     const ws = M.weights();
     const range = R.ui.weightRange;
     let from = range ? U.addDays(today, -(range - 1)) : ws.length ? ws[0].k : today;
+    let shown = ws.filter((p) => p.k >= from);
+    note.hidden = true;
+    if (!shown.length && ws.length) {
+      shown = ws;
+      from = ws[0].k;
+      note.textContent = `No weigh-ins in the last ${range} days, so all of them are shown.`;
+      note.hidden = false;
+    }
     if (U.dayNum(from, today) < 7) from = U.addDays(today, -7);
-    const pts = ws.filter((p) => p.k >= from).map((p) => ({ k: p.k, y: p.w }));
+    const pts = shown.map((p) => ({ k: p.k, y: p.w }));
     R.charts.cleanup();
-    if (pts.length < 2) {
-      box.innerHTML = '<p class="empty">Not enough weigh-ins in this range to draw a line.</p>';
+    legend.hidden = pts.length < 2;
+    if (!pts.length) {
+      box.innerHTML = '<p class="empty">No weigh-ins yet. Your first one shows up here as a point.</p>';
       return;
     }
     R.charts.mount(box, (w) => R.charts.line(w, { from, to: today, points: pts, avgDays: 7, unit: 'kg', height: 260, label: 'Weight trend with 7-day average' }));

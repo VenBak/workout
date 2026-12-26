@@ -1,6 +1,7 @@
 /* Recomp: weekly plan page. */
 (function (R) {
   'use strict';
+  (R.loaded = R.loaded || {})['views/plan'] = '2026-12-25';
 
   const U = R.util;
   const BADGE = ['red', 'blue', 'yellow', 'green', 'white', 'red', 'blue'];
@@ -28,7 +29,12 @@
     const sec = ex.sec.map(R.muscleName);
     const meta = R.muscleName(ex.muscle) + (sec.length ? `, plus ${U.list(sec).toLowerCase()}` : '');
     const cardio = ex.type === 'cardio' || slot.role === 'cardio';
-    const detail = cardio ? R.ROLES.cardio.effort : `${slot.rest}. ${slot.effort}.`;
+    const rest = slot.rest.replace(/ rest$/, '');
+    const detail = cardio
+      ? R.ROLES.cardio.effort
+      : slot.pairWith
+        ? `Superset with ${slot.pairWith.toLowerCase()}: alternate sets, then rest ${rest}. ${slot.effort}.`
+        : `${slot.rest}. ${slot.effort}.`;
     const id = `swap-${slot.key.replace(/:/g, '-')}`;
     return `<li class="ex-row${slot.overridden ? ' is-swapped' : ''}">
       <div class="ex-main">
@@ -42,7 +48,8 @@
       </div>
       <details class="ex-more">
         <summary>How to do it</summary>
-        <p>${U.esc(ex.tip)}</p>
+        ${R.exImageHTML(ex)}
+        ${ex.tip ? `<p>${U.esc(ex.tip)}</p>` : ''}
         ${ex.vars.length ? `<p class="muted">Variations: ${U.esc(U.list(ex.vars))}.</p>` : ''}
       </details>
     </li>`;
@@ -63,6 +70,11 @@
       </header>
       <ol class="ex-list">${day.slots.map((s) => exRow(s, day.name)).join('')}</ol>
       ${trimmed}
+      <details class="ex-more cooldown">
+        <summary>Cool-down stretches, about 5 minutes</summary>
+        <ul class="stretch-list">${R.program.cooldown(day).map((e) => `<li>${R.exImageHTML(e)}<p><strong>${U.esc(e.name)}</strong>, ${U.esc(e.dose)}${e.side ? ' ' + e.side : ''}. ${U.esc(e.tip)}</p></li>`).join('')}</ul>
+        <button class="btn btn-small" type="button" data-action="add-stretches" data-idx="${day.idx}">Add these to today's log</button>
+      </details>
     </article>`;
   }
 
@@ -80,7 +92,15 @@
       <h2 class="panel-title">Weekly sets per muscle</h2>
       <p class="muted small">The shaded band is 10–20 sets, where most people keep and build muscle. Muscles that only assist count as half a set.</p>
       <ul class="vol-list">${rows}</ul>
+      ${balanceNote(built)}
     </section>`;
+  }
+
+  function balanceNote(built) {
+    const b = R.program.balance(built);
+    const ok = b.pull >= b.push;
+    return `<p class="balance ${ok ? 'balance-ok' : 'balance-warn'}"><strong>Pressing ${U.n(b.push)} sets, pulling ${U.n(b.pull)} sets a week.</strong>
+      ${ok ? 'At least as much pulling as pressing, which keeps the shoulders balanced.' : 'More pressing than pulling. Swap a press for a row or add face pulls to protect your shoulders.'}</p>`;
   }
 
   function guidelines() {
@@ -95,6 +115,10 @@
     const built = R.program.build(plan);
     const splits = R.program.splitsFor(plan.days);
     const hasSwaps = Object.keys(plan.overrides).some((k) => k.startsWith(built.split.id + ':'));
+    const swapNotice = R.store.droppedSwaps
+      ? `<p class="notice">The plan's exercise slots have been updated, so your earlier exercise swaps were cleared. Choose them again below if you still want them.</p>`
+      : '';
+    R.store.droppedSwaps = 0;
 
     const daysSeg = [1, 2, 3, 4, 5, 6, 7].map((n) =>
       `<button type="button" data-days="${n}" aria-pressed="${plan.days === n}">${n}</button>`).join('');
@@ -154,7 +178,8 @@
             <h2 class="h2">The week</h2>
             ${hasSwaps ? '<button class="btn btn-quiet btn-small" type="button" data-action="reset-swaps">Undo exercise swaps</button>' : ''}
           </div>
-          <p class="muted small week-hint">Use the exercise menus to swap in something your gym has. Sets, reps and rest stay the same.</p>
+          <p class="muted small week-hint">Use the exercise menus to swap in something your gym has, or something that suits your joints better. Sets, reps and rest stay the same.</p>
+          ${swapNotice}
           <div class="week">${week}</div>
         </div>
         <aside class="stack">
@@ -204,6 +229,10 @@
       } else if (b.dataset.action === 'log-day') {
         const k = U.today();
         if (R.actions.logPlanDay(k, Number(b.dataset.idx))) location.hash = `#log/${k}`;
+      } else if (b.dataset.action === 'add-stretches') {
+        const list = R.program.cooldown(built.days[Number(b.dataset.idx)]);
+        list.forEach((x) => R.actions.addExerciseToDay(U.today(), x.id, true));
+        R.toast(`${U.plural(list.length, 'stretch', 'stretches')} added to today's log.`);
       } else if (b.dataset.action === 'reset-swaps') {
         Object.keys(plan.overrides).forEach((k) => { if (k.startsWith(built.split.id + ':')) delete plan.overrides[k]; });
         R.store.save();

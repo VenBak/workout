@@ -1,38 +1,47 @@
 /* Recomp: training programme logic.
    A split is a list of day templates. Each template is a list of slots: a movement
-   pattern, a role (how it is dosed) and a priority. Short sessions keep the
-   highest-priority slots; long sessions keep everything and add sets. */
+   pattern, a role (how it is dosed), a priority and optionally a superset partner.
+   Short sessions keep the highest-priority slots; long sessions keep everything and
+   add sets. Every split keeps weekly pulling sets at or above pressing sets. */
 (function (R) {
   'use strict';
+  (R.loaded = R.loaded || {})['data/programs'] = '2026-12-25';
 
   const ROLES = {
     main: { label: 'Main lift', sets: 3, reps: '5–8', effort: 'Stop 1–2 reps before failure', rest: '2–3 min rest', min: 3.2 },
     secondary: { label: 'Secondary', sets: 3, reps: '8–12', effort: 'Stop 1–2 reps before failure', rest: '2 min rest', min: 2.6 },
     iso: { label: 'Isolation', sets: 3, reps: '10–15', effort: 'Go close to failure', rest: '60–90 s rest', min: 1.8 },
     core: { label: 'Core', sets: 3, reps: '10–15', effort: 'Slow, controlled reps', rest: '60 s rest', min: 1.5 },
+    prehab: { label: 'Shoulder warm-up', sets: 2, reps: '12–15', effort: 'Light and smooth, part of the warm-up, never to failure', rest: '30 s rest', min: 1.2 },
     cardio: { label: 'Cardio', sets: 1, reps: '30–40 min', effort: 'Easy pace, you can still talk', rest: '', min: 35 },
   };
 
   /* Muscles that respond well to higher reps */
   const HIGH_REP = ['sidedelts', 'reardelts', 'calves', 'abs', 'forearms'];
 
+  /* Two isolation exercises done back to back take about 60% of the time */
+  const SUPERSET_FACTOR = 0.6;
+
   /* Ordered recommendations per movement pattern. The nth time a pattern
-     appears in a week, it uses pool[n % length], so repeated days get variety. */
+     appears in a week, it uses pool[n % length], so repeated days get variety.
+     Pressing pools start with dumbbell and machine options, which let each
+     shoulder move in its own path. */
   const POOLS = {
     squat: ['back-squat', 'hack-squat', 'leg-press', 'front-squat', 'smith-squat'],
     hinge: ['romanian-deadlift', 'deadlift', 'trap-bar-deadlift', 'good-morning'],
     lunge: ['bulgarian-split-squat', 'walking-lunge', 'reverse-lunge', 'step-up'],
-    hpush: ['bench-press', 'db-bench-press', 'machine-chest-press', 'dip'],
+    hpush: ['db-bench-press', 'machine-chest-press', 'bench-press'],
     incline: ['incline-db-press', 'incline-bench-press', 'machine-chest-press'],
-    vpush: ['overhead-press', 'seated-db-press', 'machine-shoulder-press', 'landmine-press'],
-    hpull: ['chest-supported-row', 'barbell-row', 'seated-cable-row', 't-bar-row', 'machine-row', 'one-arm-db-row'],
+    vpush: ['seated-db-press', 'landmine-press', 'machine-shoulder-press', 'overhead-press'],
+    hpull: ['chest-supported-row', 'seated-cable-row', 'barbell-row', 't-bar-row', 'machine-row', 'one-arm-db-row'],
     vpull: ['lat-pulldown', 'pull-up', 'chin-up', 'single-arm-pulldown'],
     lats: ['single-arm-pulldown', 'straight-arm-pulldown', 'one-arm-db-row'],
     chestiso: ['cable-fly', 'pec-deck', 'db-fly'],
     sidedelt: ['cable-lateral-raise', 'db-lateral-raise', 'machine-lateral-raise'],
-    reardelt: ['reverse-pec-deck', 'face-pull', 'rear-delt-fly'],
-    biceps: ['incline-db-curl', 'cable-curl', 'hammer-curl', 'preacher-curl', 'barbell-curl'],
-    triceps: ['overhead-cable-extension', 'rope-pushdown', 'skullcrusher', 'overhead-db-extension'],
+    reardelt: ['face-pull', 'reverse-pec-deck', 'rear-delt-fly'],
+    cuff: ['cable-external-rotation', 'side-lying-external-rotation'],
+    biceps: ['cable-curl', 'preacher-curl', 'hammer-curl', 'incline-db-curl', 'barbell-curl'],
+    triceps: ['rope-pushdown', 'overhead-cable-extension', 'skullcrusher', 'overhead-db-extension'],
     armpress: ['close-grip-bench', 'triceps-dip'],
     quadiso: ['leg-extension', 'sissy-squat'],
     hamcurl: ['seated-leg-curl', 'lying-leg-curl', 'nordic-curl'],
@@ -47,38 +56,43 @@
     cardio: ['incline-walk', 'stationary-bike', 'rowing-machine', 'stair-climber'],
   };
 
-  const S = (p, role, pr) => ({ p, role, pr });
+  /* Patterns counted as pressing and pulling for the shoulder balance check */
+  const PUSH = ['hpush', 'incline', 'vpush', 'chestiso', 'armpress'];
+  const PULL = ['hpull', 'vpull', 'lats', 'reardelt'];
+
+  /** Slot: pattern, role, priority (1 = always kept), superset group within the day */
+  const S = (p, role, pr, ss) => ({ p, role, pr, ss: ss || null });
 
   const TEMPLATES = {
     fullTotal: { base: 'Full body', focus: 'Every major muscle in one session', slots: [
-      S('squat', 'main', 1), S('hpush', 'main', 1), S('hpull', 'main', 1), S('hinge', 'secondary', 1),
-      S('vpull', 'secondary', 2), S('vpush', 'secondary', 2), S('sidedelt', 'iso', 2),
-      S('biceps', 'iso', 3), S('triceps', 'iso', 3), S('hamcurl', 'iso', 3), S('calves', 'iso', 4), S('abs', 'core', 4),
+      S('squat', 'main', 1), S('cuff', 'prehab', 3), S('hpush', 'main', 1), S('hpull', 'main', 1), S('hinge', 'secondary', 1),
+      S('vpull', 'secondary', 2), S('vpush', 'secondary', 3), S('sidedelt', 'iso', 2, 'a'), S('reardelt', 'iso', 2, 'a'),
+      S('biceps', 'iso', 3, 'b'), S('triceps', 'iso', 3, 'b'), S('hamcurl', 'iso', 3), S('calves', 'iso', 4), S('abs', 'core', 4),
     ] },
-    fullA: { base: 'Full body', focus: 'Squat, horizontal press and row', slots: [
-      S('squat', 'main', 1), S('hpush', 'main', 1), S('hpull', 'secondary', 1),
-      S('hamcurl', 'iso', 2), S('sidedelt', 'iso', 2),
-      S('biceps', 'iso', 3), S('triceps', 'iso', 3), S('calves', 'iso', 3), S('abs', 'core', 4),
+    fullA: { base: 'Full body', focus: 'Squat, flat press and row', slots: [
+      S('squat', 'main', 1), S('cuff', 'prehab', 3), S('hpush', 'main', 1), S('hpull', 'secondary', 1),
+      S('hamcurl', 'iso', 2), S('sidedelt', 'iso', 2, 'a'), S('reardelt', 'iso', 2, 'a'),
+      S('biceps', 'iso', 3, 'b'), S('triceps', 'iso', 3, 'b'), S('calves', 'iso', 3), S('abs', 'core', 4),
     ] },
     fullB: { base: 'Full body', focus: 'Hip hinge, incline press and pull-down', slots: [
-      S('hinge', 'main', 1), S('incline', 'secondary', 1), S('vpull', 'secondary', 1),
-      S('lunge', 'secondary', 2), S('sidedelt', 'iso', 2),
-      S('reardelt', 'iso', 3), S('triceps', 'iso', 3), S('biceps', 'iso', 3), S('obliques', 'core', 4),
+      S('hinge', 'main', 1), S('cuff', 'prehab', 3), S('incline', 'secondary', 1), S('vpull', 'secondary', 1),
+      S('lunge', 'secondary', 2), S('sidedelt', 'iso', 2, 'a'), S('reardelt', 'iso', 2, 'a'),
+      S('triceps', 'iso', 3, 'b'), S('biceps', 'iso', 3, 'b'), S('obliques', 'core', 4),
     ] },
-    fullC: { base: 'Full body', focus: 'Squat variation, overhead press and row', slots: [
-      S('squat', 'main', 1), S('vpush', 'main', 1), S('hpull', 'secondary', 1),
-      S('hamcurl', 'iso', 2), S('chestiso', 'iso', 2), S('sidedelt', 'iso', 2),
-      S('biceps', 'iso', 3), S('triceps', 'iso', 3), S('calves', 'iso', 3), S('abs', 'core', 4),
+    fullC: { base: 'Full body', focus: 'Squat variation, shoulder press and row', slots: [
+      S('squat', 'main', 1), S('cuff', 'prehab', 3), S('vpush', 'main', 1), S('hpull', 'secondary', 1),
+      S('hamcurl', 'iso', 2), S('chestiso', 'iso', 2), S('sidedelt', 'iso', 3, 'a'), S('reardelt', 'iso', 3, 'a'),
+      S('biceps', 'iso', 3, 'b'), S('triceps', 'iso', 3, 'b'), S('calves', 'iso', 3), S('abs', 'core', 4),
     ] },
-    upperA: { base: 'Upper', focus: 'Chest, back, shoulders and arms, heavier pressing and rowing', slots: [
-      S('hpush', 'main', 1), S('hpull', 'main', 1),
-      S('incline', 'secondary', 2), S('vpull', 'secondary', 2), S('sidedelt', 'iso', 2),
-      S('triceps', 'iso', 3), S('biceps', 'iso', 3), S('reardelt', 'iso', 4),
+    upperA: { base: 'Upper', focus: 'Chest, back, shoulders and arms, flat press and row focus', slots: [
+      S('cuff', 'prehab', 2), S('hpush', 'main', 1), S('hpull', 'main', 1), S('vpull', 'secondary', 1),
+      S('chestiso', 'iso', 3), S('sidedelt', 'iso', 2, 'a'), S('reardelt', 'iso', 2, 'a'),
+      S('triceps', 'iso', 3, 'b'), S('biceps', 'iso', 3, 'b'),
     ] },
-    upperB: { base: 'Upper', focus: 'Chest, back, shoulders and arms, overhead press and pull-down focus', slots: [
-      S('vpush', 'main', 1), S('vpull', 'main', 1),
-      S('hpush', 'secondary', 2), S('hpull', 'secondary', 2), S('sidedelt', 'iso', 2),
-      S('chestiso', 'iso', 3), S('biceps', 'iso', 3), S('triceps', 'iso', 3), S('reardelt', 'iso', 4),
+    upperB: { base: 'Upper', focus: 'Chest, back, shoulders and arms, incline press and pull-up focus', slots: [
+      S('cuff', 'prehab', 2), S('incline', 'main', 1), S('vpull', 'main', 1), S('hpull', 'secondary', 1),
+      S('vpush', 'secondary', 3), S('sidedelt', 'iso', 2, 'a'), S('reardelt', 'iso', 2, 'a'),
+      S('biceps', 'iso', 3, 'b'), S('triceps', 'iso', 3, 'b'),
     ] },
     lowerA: { base: 'Lower', focus: 'Quads, hamstrings, glutes and calves, squat focus', slots: [
       S('squat', 'main', 1), S('hinge', 'secondary', 1),
@@ -91,14 +105,14 @@
       S('quadiso', 'iso', 3), S('calves', 'iso', 3), S('obliques', 'core', 4),
     ] },
     push: { base: 'Push', focus: 'Chest, shoulders and triceps', slots: [
-      S('hpush', 'main', 1), S('vpush', 'secondary', 1),
-      S('incline', 'secondary', 2), S('sidedelt', 'iso', 2), S('triceps', 'iso', 2),
+      S('cuff', 'prehab', 2), S('hpush', 'main', 1), S('vpush', 'secondary', 1),
+      S('incline', 'secondary', 3), S('sidedelt', 'iso', 2), S('triceps', 'iso', 2),
       S('chestiso', 'iso', 3), S('triceps', 'iso', 4),
     ] },
     pull: { base: 'Pull', focus: 'Back, rear delts and biceps', slots: [
       S('vpull', 'main', 1), S('hpull', 'secondary', 1),
       S('lats', 'secondary', 2), S('reardelt', 'iso', 2), S('biceps', 'iso', 2),
-      S('traps', 'iso', 3), S('biceps', 'iso', 4), S('forearms', 'iso', 5),
+      S('reardelt', 'iso', 3), S('traps', 'iso', 3), S('biceps', 'iso', 4), S('forearms', 'iso', 5),
     ] },
     legs: { base: 'Legs', focus: 'Quads, hamstrings, glutes and calves', slots: [
       S('squat', 'main', 1), S('hinge', 'secondary', 1),
@@ -106,23 +120,21 @@
       S('quadiso', 'iso', 3), S('calves', 'iso', 3), S('abs', 'core', 4),
     ] },
     chest: { base: 'Chest', focus: 'Chest with some triceps', slots: [
-      S('hpush', 'main', 1), S('incline', 'secondary', 1),
-      S('hpush', 'secondary', 2), S('chestiso', 'iso', 2),
-      S('chestiso', 'iso', 3), S('triceps', 'iso', 4),
+      S('cuff', 'prehab', 2), S('hpush', 'main', 1), S('incline', 'secondary', 1),
+      S('chestiso', 'iso', 2), S('chestiso', 'iso', 3), S('triceps', 'iso', 4),
     ] },
     back: { base: 'Back', focus: 'Lats, upper back and rear delts', slots: [
       S('vpull', 'main', 1), S('hpull', 'main', 1),
       S('hpull', 'secondary', 2), S('lats', 'iso', 2),
-      S('reardelt', 'iso', 3), S('traps', 'iso', 3), S('lowerback', 'core', 4),
+      S('reardelt', 'iso', 2), S('reardelt', 'iso', 3), S('traps', 'iso', 3), S('lowerback', 'core', 4),
     ] },
     shoulders: { base: 'Shoulders', focus: 'All three delt heads and traps', slots: [
-      S('vpush', 'main', 1), S('sidedelt', 'iso', 1),
-      S('reardelt', 'iso', 2), S('sidedelt', 'iso', 2),
-      S('traps', 'iso', 3), S('abs', 'core', 4),
+      S('cuff', 'prehab', 2), S('vpush', 'main', 1), S('sidedelt', 'iso', 1, 'a'), S('reardelt', 'iso', 1, 'a'),
+      S('sidedelt', 'iso', 2, 'b'), S('reardelt', 'iso', 2, 'b'), S('traps', 'iso', 3), S('abs', 'core', 4),
     ] },
     arms: { base: 'Arms', focus: 'Biceps, triceps and forearms', slots: [
       S('armpress', 'secondary', 1), S('biceps', 'iso', 1),
-      S('triceps', 'iso', 2), S('biceps', 'iso', 2),
+      S('triceps', 'iso', 2, 'a'), S('biceps', 'iso', 2, 'a'),
       S('triceps', 'iso', 3), S('forearms', 'iso', 3), S('abs', 'core', 4),
     ] },
     legsFull: { base: 'Legs', focus: 'Quads, hamstrings, glutes, adductors and calves', slots: [
@@ -174,8 +186,10 @@
   const LETTERS = 'ABCDEFG';
 
   const GUIDELINES = [
-    { title: 'Keep lifting heavy', text: 'Heavy training is the signal that tells your body to hold on to muscle while you eat less. Keep main lifts in the 5–8 rep range and aim to keep your numbers.' },
+    { title: 'Keep lifting heavy', text: 'Heavy training is the signal that tells your body to hold on to muscle while you eat less. Keep main lifts in the 5–8 rep range (6–10 with dumbbells) and aim to keep your numbers.' },
     { title: 'Train each muscle about twice a week', text: 'Roughly 10–20 hard sets per muscle per week, spread over two or more sessions.' },
+    { title: 'Pull at least as much as you press', text: 'Rows, pull-downs and face pulls balance the pressing and keep the shoulders healthy. The plan keeps weekly pulling sets at or above pressing sets.' },
+    { title: 'Train around pain, not through it', text: 'Mild discomfort that is gone by the next day is usually fine. Sharp or catching pain means shorten the range or swap the exercise. See a physiotherapist if pain lasts more than a couple of weeks, wakes you at night or comes with weakness.' },
     { title: 'Push close to failure', text: 'End most sets 1–2 reps before failure. Isolation exercises can go closer.' },
     { title: 'Progress with double progression', text: 'Work within a rep range. Once every set reaches the top of it, add the smallest weight step and build back up.' },
     { title: 'Eat enough protein', text: '1.6–2.2 g per kg of body weight a day, spread over three to five meals.' },
@@ -194,6 +208,7 @@
 
   function repsFor(role, ex) {
     if ((role === 'iso' || role === 'core') && HIGH_REP.includes(ex.muscle)) return '12–20';
+    if (role === 'main' && ex.equip === 'dumbbell') return '6–10';
     return ROLES[role].reps;
   }
 
@@ -201,12 +216,30 @@
   function dose(slot) {
     const ex = slot.ex;
     if (slot.role === 'cardio' || ex.type === 'cardio') return ex.dose || ROLES.cardio.reps;
-    return `${slot.sets} × ${ex.dose || slot.reps}${ex.side ? ' ' + ex.side : ''}`;
+    const reps = slot.role === 'prehab' ? slot.reps : ex.dose || slot.reps;
+    return `${slot.sets} × ${reps}${ex.side ? ' ' + ex.side : ''}`;
   }
 
-  function slotMinutes(slot) {
-    if (slot.role === 'cardio' || slot.ex.type === 'cardio') return ROLES.cardio.min;
-    return slot.sets * ROLES[slot.role].min;
+  /* Short cool-down that matches what the day trained */
+  const COOLDOWN = {
+    chest: 'doorway-chest-stretch', lats: 'childs-pose', upperback: 'cat-cow', frontdelts: 'cross-body-shoulder-stretch', triceps: 'overhead-triceps-stretch',
+    quads: 'hip-flexor-stretch', hamstrings: 'seated-hamstring-stretch', glutes: 'figure-four', calves: 'calf-wall-stretch',
+  };
+  function cooldown(day) {
+    const hit = {};
+    day.slots.forEach((s) => { hit[s.ex.muscle] = (hit[s.ex.muscle] || 0) + s.sets; });
+    const ids = Object.keys(COOLDOWN).filter((m) => hit[m]).sort((a, b) => hit[b] - hit[a]).map((m) => COOLDOWN[m]);
+    return (ids.length ? ids : ['worlds-greatest-stretch', 'childs-pose', 'figure-four']).slice(0, 4).map((id) => R.exById[id]);
+  }
+
+  const isCardio = (slot) => slot.role === 'cardio' || slot.ex.type === 'cardio';
+
+  /** Minutes per set, cheaper when done as a superset with a kept partner */
+  const perSet = (slot, paired) => ROLES[slot.role].min * (paired ? SUPERSET_FACTOR : 1);
+
+  function slotMinutes(slot, paired) {
+    if (isCardio(slot)) return ROLES.cardio.min;
+    return slot.sets * perSet(slot, paired);
   }
 
   /** Build the week: split, days with ordered slots, trimmed slots and estimated minutes */
@@ -230,38 +263,64 @@
         name += ' ' + LETTERS[seenBase[t.base]++];
       }
 
+      const inDay = {};
       const slots = t.slots.map((s, si) => {
         const pool = POOLS[s.p];
         const occ = occurrences[s.p] || 0;
         occurrences[s.p] = occ + 1;
-        const key = `${split.id}:${di}:${si}`;
+        const nth = inDay[s.p] || 0;
+        inDay[s.p] = nth + 1;
+        // Keyed by pattern, so swaps stay attached to the right slot if templates are reordered
+        const key = `${split.id}:${di}:${s.p}:${nth}`;
         const ov = overrides[key];
         const exId = ov && R.exById[ov] ? ov : pool[occ % pool.length];
         const ex = R.exById[exId];
-        const slot = {
-          key, pattern: s.p, role: s.role, pr: s.pr, ex, pool,
+        return {
+          key, pattern: s.p, role: s.role, pr: s.pr, ss: s.ss, ex, pool,
           sets: ROLES[s.role].sets + (split.extraSet && s.pr === 1 && s.role !== 'cardio' ? 1 : 0),
           reps: repsFor(s.role, ex),
           rest: ROLES[s.role].rest, effort: ROLES[s.role].effort,
-          overridden: !!(ov && R.exById[ov]), extra: false, index: si,
+          overridden: !!(ov && R.exById[ov]), extra: false, index: si, pairWith: null,
         };
-        slot.minutes = slotMinutes(slot);
-        return slot;
       });
 
-      // Fit to the session length: priority 1 always, then by priority while time allows
+      const partnerOf = (s, pick) => (s.ss ? slots.find((o) => o !== s && o.ss === s.ss && (!pick || pick.has(o))) : null);
+
+      // Fit to the session length: priority 1 always, then by priority while time allows.
+      // A superset partner counts at the cheaper rate only once its partner is already in.
       const order = slots.slice().sort((a, b) => a.pr - b.pr || a.index - b.index);
       let used = WARMUP_MIN;
       const keep = new Set();
       order.forEach((s) => {
-        if (s.pr === 1 || used + s.minutes <= budget) { keep.add(s); used += s.minutes; }
+        const partner = partnerOf(s, keep);
+        const m = slotMinutes(s, !!partner);
+        // When the partner is already kept, it now also runs at the superset rate
+        const refund = partner ? slotMinutes(partner, false) - slotMinutes(partner, true) : 0;
+        if (s.pr === 1 || used + m - refund <= budget) { keep.add(s); used += m - refund; }
       });
 
-      // Time left over: one extra set per lifting exercise, most important first
+      slots.forEach((s) => {
+        const p = keep.has(s) ? partnerOf(s, keep) : null;
+        s.pairWith = p ? p.ex.name : null;
+        s.minutes = slotMinutes(s, !!p);
+      });
+
+      // Time left over: one extra set per straight-set lifting exercise, most important first
       order.forEach((s) => {
-        if (!keep.has(s) || s.role === 'cardio' || s.role === 'core' || s.ex.type === 'cardio' || s.sets >= 4) return;
+        if (!keep.has(s) || s.pairWith || isCardio(s) || s.role === 'core' || s.role === 'prehab' || s.sets >= 4) return;
         const per = ROLES[s.role].min;
         if (used + per <= budget) { s.sets += 1; s.minutes += per; s.extra = true; used += per; }
+      });
+
+      // Then one extra set on each superset pair, both exercises together
+      order.forEach((s) => {
+        if (!keep.has(s) || !s.pairWith || s.extra || s.sets >= 4) return;
+        const partner = partnerOf(s, keep);
+        const per = perSet(s, true) + perSet(partner, true);
+        if (used + per <= budget) {
+          [s, partner].forEach((x) => { x.sets += 1; x.minutes += perSet(x, true); x.extra = true; });
+          used += per;
+        }
       });
 
       return {
@@ -290,7 +349,7 @@
     built.days.forEach((d) => {
       const today = {};
       d.slots.forEach((s) => {
-        if (s.ex.type === 'cardio') return;
+        if (s.ex.type === 'cardio' || s.ex.type === 'stretch' || s.role === 'prehab') return;
         today[s.ex.muscle] = (today[s.ex.muscle] || 0) + s.sets;
         s.ex.sec.forEach((m) => { today[m] = (today[m] || 0) + s.sets * 0.5; });
       });
@@ -302,11 +361,22 @@
     return VOLUME_MUSCLES.map((m) => ({ id: m, name: R.muscleName(m), sets: vol[m] || 0, days: freq[m] || 0 }));
   }
 
+  /** Weekly pressing and pulling sets, counted by movement pattern */
+  function balance(built) {
+    let push = 0;
+    let pull = 0;
+    built.days.forEach((d) => d.slots.forEach((s) => {
+      if (PUSH.includes(s.pattern)) push += s.sets;
+      else if (PULL.includes(s.pattern)) pull += s.sets;
+    }));
+    return { push, pull };
+  }
+
   R.ROLES = ROLES;
   R.POOLS = POOLS;
   R.TEMPLATES = TEMPLATES;
   R.SPLITS = SPLITS;
   R.DEFAULT_WEEKDAYS = DEFAULT_WEEKDAYS;
   R.GUIDELINES = GUIDELINES;
-  R.program = { build, forWeekday, volume, dose, splitsFor, recommended, weekdaysFor, WARMUP_MIN };
+  R.program = { build, forWeekday, volume, balance, dose, cooldown, splitsFor, recommended, weekdaysFor, WARMUP_MIN };
 })(window.R);

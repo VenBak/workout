@@ -1,6 +1,7 @@
 /* Recomp: exercise library. */
 (function (R) {
   'use strict';
+  (R.loaded = R.loaded || {})['views/exercises'] = '2026-12-25';
 
   const U = R.util;
 
@@ -18,14 +19,16 @@
   function item(e) {
     const sec = e.sec.map(R.muscleName);
     return `<li class="lib-item">
+      ${R.exImageHTML(e)}
       <div class="lib-head">
         <h3 class="lib-name">${U.esc(e.name)}</h3>
-        <span class="tags"><span class="tag">${R.EQUIPMENT[e.equip]}</span><span class="tag">${R.TYPES[e.type]}</span></span>
+        <span class="tags"><span class="tag">${R.EQUIPMENT[e.equip]}</span><span class="tag">${R.TYPES[e.type]}</span>${e.custom ? '<span class="tag tag-blue">Yours</span>' : ''}</span>
       </div>
       ${sec.length ? `<p class="small muted">Also works ${U.esc(U.list(sec).toLowerCase())}.</p>` : ''}
-      <p class="lib-tip">${U.esc(e.tip)}</p>
+      ${e.tip ? `<p class="lib-tip">${U.esc(e.tip)}</p>` : ''}
+      ${e.dose ? `<p class="small muted">Do ${U.esc(e.dose)}${e.side ? ' ' + e.side : ''}.</p>` : ''}
       ${e.vars.length ? `<p class="small"><span class="muted">Variations:</span> ${U.esc(U.list(e.vars))}.</p>` : ''}
-      <button class="btn btn-small btn-quiet" type="button" data-add="${e.id}">Add to today's log</button>
+      <button class="btn btn-small btn-quiet" type="button" data-add="${e.id}">Add to today's log</button>${e.custom ? `<button class="btn btn-small btn-quiet" type="button" data-remove="${e.id}">Remove exercise</button>` : ''}
     </li>`;
   }
 
@@ -57,7 +60,7 @@
     const equipOpts = ['<option value="">Any equipment</option>'].concat(
       Object.keys(R.EQUIPMENT).map((k) => `<option value="${k}"${f.equip === k ? ' selected' : ''}>${R.EQUIPMENT[k]}</option>`)
     ).join('');
-    const typeSeg = [['', 'All'], ['compound', 'Compound'], ['isolation', 'Isolation'], ['cardio', 'Cardio']]
+    const typeSeg = [['', 'All'], ['compound', 'Compound'], ['isolation', 'Isolation'], ['cardio', 'Cardio'], ['stretch', 'Flexibility']]
       .map(([v, l]) => `<button type="button" data-type="${v}" aria-pressed="${f.type === v}">${l}</button>`).join('');
 
     el.innerHTML = `
@@ -73,6 +76,19 @@
         <label class="field"><span class="field-label">Equipment</span><select id="lib-equip">${equipOpts}</select></label>
         <div class="field"><span class="field-label" id="lbl-type">Type</span><div class="seg" role="group" aria-labelledby="lbl-type">${typeSeg}</div></div>
       </div>
+      <details class="panel custom-ex"${R.ui.customOpen ? ' open' : ''}>
+        <summary>Add your own exercise</summary>
+        <form id="cx-form" class="form-row" novalidate>
+          <label class="field grow"><span class="field-label">Name</span><input type="text" id="cx-name" maxlength="80" placeholder="For example: Pike stretch"></label>
+          <label class="field"><span class="field-label">Muscle or area</span><select id="cx-muscle">${R.MUSCLES.map((m) => `<option value="${m.id}">${U.esc(m.name)}</option>`).join('')}</select></label>
+          <label class="field"><span class="field-label">Type</span><select id="cx-type">${Object.keys(R.TYPES).map((k) => `<option value="${k}">${R.TYPES[k]}</option>`).join('')}</select></label>
+          <label class="field"><span class="field-label">Equipment</span><select id="cx-equip">${Object.keys(R.EQUIPMENT).map((k) => `<option value="${k}">${R.EQUIPMENT[k]}</option>`).join('')}</select></label>
+          <label class="field"><span class="field-label">Reps or time</span><input type="text" id="cx-dose" maxlength="30" placeholder="Optional, e.g. 30 s"></label>
+          <label class="field grow"><span class="field-label">Notes on form</span><input type="text" id="cx-tip" maxlength="500" placeholder="Optional"></label>
+          <button class="btn btn-primary" type="submit">Add exercise</button>
+        </form>
+        <p class="small muted">It appears here, in the log and in the plan's swap menus for that muscle.</p>
+      </details>
       <div id="lib-results">${results(f)}</div>`;
 
     const out = el.querySelector('#lib-results');
@@ -80,6 +96,16 @@
 
     el.oninput = (e) => {
       if (e.target.id === 'lib-q') { f.q = e.target.value; refresh(); }
+    };
+    el.onsubmit = (e) => {
+      e.preventDefault();
+      const v = (id) => el.querySelector(id).value.trim();
+      if (!v('#cx-name')) { R.toast('Give the exercise a name.'); el.querySelector('#cx-name').focus(); return; }
+      const ex = R.store.addExercise({ name: v('#cx-name'), muscle: v('#cx-muscle'), type: v('#cx-type'), equip: v('#cx-equip'), dose: v('#cx-dose'), tip: v('#cx-tip') });
+      R.toast(`Added ${ex.name}.`);
+      R.ui.customOpen = true;
+      R.ui.lib = { q: ex.name, muscle: '', equip: '', type: '' };
+      render(el);
     };
     el.onchange = (e) => {
       if (e.target.id === 'lib-muscle') { f.muscle = e.target.value; refresh(); }
@@ -94,6 +120,12 @@
         refresh();
       } else if (b.dataset.add) {
         R.actions.addExerciseToDay(U.today(), b.dataset.add);
+      } else if (b.dataset.remove) {
+        const ex = R.exById[b.dataset.remove];
+        if (!confirm(`Remove ${ex.name} from your exercises? Days where you logged it keep it.`)) return;
+        R.store.removeExercise(ex.id);
+        R.ui.lib = { q: '', muscle: '', equip: '', type: '' };
+        render(el);
       } else if (b.dataset.action === 'clear') {
         R.ui.lib = { q: '', muscle: '', equip: '', type: '' };
         render(el);

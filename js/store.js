@@ -1,7 +1,8 @@
 /* Recomp: state, persistence and derived numbers.
-   Everything lives in localStorage under one key; nothing leaves the browser. */
+   The working copy lives in localStorage under one key; cloud.js syncs it when signed in. */
 (function (R) {
   'use strict';
+  (R.loaded = R.loaded || {})['store'] = '2026-12-25';
 
   const U = R.util;
   const KEY = 'recomp:data:v1';
@@ -17,13 +18,17 @@
         proteinPerKg: 2.0,
         theme: 'auto',
         compareMode: 'rolling', // rolling | calendar
+        lastBackup: null, // date of the last exported backup
         calc: { sex: 'male', age: '', height: '', bf: '' },
       },
       plan: { days: 4, weekdays: [0, 1, 3, 4], splitId: 'ul4', session: 60, overrides: {} },
       logs: {},
       customFoods: [],
+      customExercises: [],
     };
   }
+
+  let droppedSwaps = 0;
 
   const numOrNull = (v) => (v == null || v === '' || !isFinite(Number(v)) ? null : Number(v));
 
@@ -36,7 +41,7 @@
         title: typeof w.title === 'string' ? w.title : '',
         notes: typeof w.notes === 'string' ? w.notes : '',
         exercises: Array.isArray(w.exercises)
-          ? w.exercises.map((e) => ({
+          ? w.exercises.filter((e) => e && typeof e === 'object').map((e) => ({
               id: typeof e.id === 'string' ? e.id : '',
               name: typeof e.name === 'string' ? e.name : (R.exById[e.id] ? R.exById[e.id].name : 'Exercise'),
               target: typeof e.target === 'string' ? e.target : '',
@@ -61,6 +66,20 @@
     };
   }
 
+  function normalizeExercise(c) {
+    const text = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+    return {
+      id: typeof c.id === 'string' && /^custom-[a-z0-9]+$/.test(c.id) ? c.id : `custom-${U.uid()}`,
+      name: text(c.name, 80),
+      muscle: R.muscleById[c.muscle] ? c.muscle : 'mobility',
+      sec: [],
+      equip: R.EQUIPMENT[c.equip] ? c.equip : 'other',
+      type: R.TYPES[c.type] ? c.type : 'isolation',
+      tip: text(c.tip, 500),
+      dose: text(c.dose, 30),
+    };
+  }
+
   function normalize(raw) {
     const base = defaults();
     if (!raw || typeof raw !== 'object') return base;
@@ -72,13 +91,21 @@
     if (!['lose', 'maintain', 'gain'].includes(s.goal)) s.goal = 'lose';
     if (!['auto', 'light', 'dark'].includes(s.theme)) s.theme = 'auto';
     if (!['rolling', 'calendar'].includes(s.compareMode)) s.compareMode = 'rolling';
+    if (!U.isKey(s.lastBackup)) s.lastBackup = null;
 
     const p = Object.assign({}, base.plan, raw.plan || {});
     p.days = Math.min(7, Math.max(1, parseInt(p.days, 10) || 4));
     p.session = [45, 60, 75, 90].includes(Number(p.session)) ? Number(p.session) : 60;
     p.weekdays = R.program.weekdaysFor({ days: p.days, weekdays: Array.isArray(p.weekdays) ? p.weekdays.map(Number) : [] });
     if (!R.SPLITS.some((x) => x.id === p.splitId && x.days === p.days)) p.splitId = R.program.recommended(p.days).id;
-    p.overrides = p.overrides && typeof p.overrides === 'object' ? p.overrides : {};
+    // Swap keys are split:day:pattern:n. Older keys used slot positions, which no longer line up.
+    const ov = p.overrides && typeof p.overrides === 'object' ? p.overrides : {};
+    p.overrides = {};
+    droppedSwaps = 0;
+    Object.keys(ov).forEach((k) => {
+      if (k.split(':').length === 4 && typeof ov[k] === 'string') p.overrides[k] = ov[k];
+      else droppedSwaps++;
+    });
 
     const logs = {};
     if (raw.logs && typeof raw.logs === 'object') {
@@ -99,7 +126,11 @@
           }))
       : [];
 
-    return { version: 1, settings: s, plan: p, logs, customFoods };
+    const customExercises = (Array.isArray(raw.customExercises) ? raw.customExercises : [])
+      .filter((c) => c && typeof c.name === 'string' && c.name.trim())
+      .map(normalizeExercise);
+
+    return { version: 1, settings: s, plan: p, logs, customFoods, customExercises };
   }
 
   function isEmptyDay(d) {
@@ -116,13 +147,50 @@
     return Object.assign({}, st, { logs });
   }
 
+  let loadProblem = null; // null | 'blocked' | 'unreadable'
+  let readOnly = false;
+
   function load() {
+    let raw = null;
     try {
-      const raw = localStorage.getItem(KEY);
-      return normalize(raw ? JSON.parse(raw) : null);
+      raw = localStorage.getItem(KEY);
     } catch (e) {
+      loadProblem = 'blocked';
       return defaults();
     }
+    if (!raw) return defaults();
+    try {
+      return normalize(JSON.parse(raw));
+    } catch (e) {
+      // Never let the next save overwrite data that could not be read: set it aside first
+      loadProblem = 'unreadable';
+      try {
+        let already = false;
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith(`${KEY}:unreadable:`) && localStorage.getItem(k) === raw) already = true;
+        }
+        if (!already) localStorage.setItem(`${KEY}:unreadable:${Date.now()}`, raw);
+      } catch (e2) {
+        readOnly = true; // no room for a copy, so leave the original untouched
+      }
+      return defaults();
+    }
+  }
+
+  const hasData = () => Object.keys(R.state.logs).length > 0;
+
+  /* Ask the browser not to clear this site's storage on its own (Chrome and Safari decide
+     silently; Firefox asks the person once). */
+  let persistAsked = false;
+  function askToPersist() {
+    if (persistAsked || !hasData()) return;
+    persistAsked = true;
+    try {
+      if (navigator.storage && navigator.storage.persisted && navigator.storage.persist) {
+        navigator.storage.persisted().then((p) => (p ? true : navigator.storage.persist())).catch(() => {});
+      }
+    } catch (e) { /* not supported */ }
   }
 
   let timer = null;
@@ -131,8 +199,11 @@
   function save() {
     clearTimeout(timer);
     timer = null;
+    if (readOnly) return;
     try {
       localStorage.setItem(KEY, JSON.stringify(serializable()));
+      askToPersist();
+      if (R.cloud) R.cloud.changed();
     } catch (e) {
       if (!warned) {
         warned = true;
@@ -141,7 +212,15 @@
     }
   }
 
-  R.state = load();
+  /* Every change of the whole state goes through here, so custom exercises are always registered */
+  function setState(next) {
+    R.state = next;
+    R.registerCustomExercises(next.customExercises);
+  }
+
+  setState(load());
+  let loadedEmpty = true;
+  try { loadedEmpty = !localStorage.getItem(KEY); } catch (e) { /* blocked */ }
 
   R.store = {
     KEY,
@@ -155,11 +234,111 @@
       if (!R.state.logs[k]) R.state.logs[k] = normalizeDay(null);
       return R.state.logs[k];
     },
-    replace(data) { R.state = normalize(data); save(); },
-    reset() { R.state = defaults(); save(); },
+    replace(data) { setState(normalize(data)); R.store.droppedSwaps = droppedSwaps; save(); },
+    reset() { setState(defaults()); save(); },
+    loadedEmpty,
+    snapshot: serializable,
+    /** Take over a merged copy from the account */
+    adopt(data) { setState(normalize(data)); save(); },
+    /** Another tab saved: show its version without saving it back */
+    adoptFromTab(text) {
+      clearTimeout(timer);
+      timer = null;
+      try { setState(normalize(JSON.parse(text))); } catch (e) { /* keep ours */ }
+    },
+    addExercise(c) {
+      const ex = normalizeExercise(c);
+      R.state.customExercises.push(ex);
+      R.registerCustomExercises(R.state.customExercises);
+      save();
+      return ex;
+    },
+    removeExercise(id) {
+      R.state.customExercises = R.state.customExercises.filter((x) => x.id !== id);
+      const ov = R.state.plan.overrides;
+      Object.keys(ov).forEach((k) => { if (ov[k] === id) delete ov[k]; });
+      R.registerCustomExercises(R.state.customExercises);
+      save();
+    },
+    /** One row per logged day, for a spreadsheet */
+    exportCSV() {
+      const q = (v) => (/[",\n]/.test(v) || /^[=+@-]/.test(v) ? `"${(/^[=+@-]/.test(v) ? "'" : '') + v.replace(/"/g, '""')}"` : v);
+      const rows = [['date', 'weight_kg', 'eaten_kcal', 'protein_g', 'burned_kcal', 'deficit_kcal', 'trained', 'session', 'sets']];
+      const logs = serializable().logs;
+      Object.keys(logs).forEach((k) => {
+        const w = logs[k].workout;
+        const num = (v) => (v == null ? '' : String(v));
+        const sets = w.exercises.map((e) => {
+          const done = e.sets.filter((s) => s.kg !== '' || s.reps !== '').map((s) => `${s.kg || 0}x${s.reps || 0}`);
+          return done.length ? `${e.name}: ${done.join(' ')}` : '';
+        }).filter(Boolean).join('; ');
+        rows.push([k, num(M.weight(k)), num(M.consumed(k)), num(M.protein(k)), num(M.burned(k)), M.deficit(k) == null ? '' : String(M.deficit(k)), w.done ? 'yes' : 'no', q(w.title), q(sets)]);
+      });
+      return rows.map((r) => r.join(',')).join('\r\n');
+    },
     exportJSON() { return JSON.stringify(serializable(), null, 2); },
     normalizeDay,
+    droppedSwaps,
+    loadProblem,
+
+    /** What is saved in this browser right now */
+    stats() {
+      const logs = R.state.logs;
+      const keys = Object.keys(logs).filter((k) => !isEmptyDay(logs[k])).sort();
+      let bytes = 0;
+      try { bytes = (localStorage.getItem(KEY) || '').length; } catch (e) { /* blocked */ }
+      return {
+        days: keys.length,
+        workouts: keys.filter((k) => logs[k].workout.done).length,
+        weighIns: keys.filter((k) => logs[k].weight != null).length,
+        foodDays: keys.filter((k) => logs[k].foods.length).length,
+        first: keys[0] || null,
+        last: keys[keys.length - 1] || null,
+        bytes,
+      };
+    },
+
+    /** Storage keys holding data that could not be read */
+    unreadableCopies() {
+      const out = [];
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.startsWith(KEY + ':unreadable:')) out.push(k);
+        }
+      } catch (e) { /* blocked */ }
+      if (readOnly) out.push(KEY);
+      return out.sort();
+    },
+
+    rawCopy(k) {
+      try { return localStorage.getItem(k); } catch (e) { return null; }
+    },
+
+    /** 'kept' | 'may-clear' | 'unknown' */
+    persistence() {
+      try {
+        if (!(navigator.storage && navigator.storage.persisted)) return Promise.resolve('unknown');
+        return navigator.storage.persisted().then((p) => (p ? 'kept' : 'may-clear')).catch(() => 'unknown');
+      } catch (e) {
+        return Promise.resolve('unknown');
+      }
+    },
+
+    requestPersist() {
+      try {
+        if (!(navigator.storage && navigator.storage.persist)) return Promise.resolve(false);
+        return navigator.storage.persist().catch(() => false);
+      } catch (e) {
+        return Promise.resolve(false);
+      }
+    },
   };
+
+  if (hasData()) askToPersist();
+
+  // Write the cleaned-up plan back once, so cleared swaps are not reported again
+  if (R.store.droppedSwaps) save();
 
   window.addEventListener('pagehide', () => R.store.flush());
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') R.store.flush(); });

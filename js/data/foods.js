@@ -3,6 +3,7 @@
    Gram and ml items are per 100; countable items are per 1 unit. */
 (function (R) {
   'use strict';
+  (R.loaded = R.loaded || {})['data/foods'] = '2026-12-25';
 
   const rows = [
     // Meat and fish

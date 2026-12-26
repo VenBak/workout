@@ -1,6 +1,7 @@
 /* Recomp: small SVG charts drawn to the width of their container. */
 (function (R) {
   'use strict';
+  (R.loaded = R.loaded || {})['charts'] = '2026-12-25';
 
   const U = R.util;
   const observers = [];
@@ -60,18 +61,21 @@
    */
   function line(width, opts) {
     const H = opts.height || 220;
-    const pad = { l: 44, r: 14, t: 14, b: 30 };
+    const pad = { l: 44, r: 14, t: 24, b: 30 };
     const iw = Math.max(10, width - pad.l - pad.r);
     const ih = H - pad.t - pad.b;
     const pts = opts.points;
-    const span = Math.max(1, U.dayNum(opts.from, opts.to));
+    // Widen the window if a point falls outside it, so every point is drawn
+    const from = pts.length && pts[0].k < opts.from ? pts[0].k : opts.from;
+    const to = pts.length && pts[pts.length - 1].k > opts.to ? pts[pts.length - 1].k : opts.to;
+    const span = Math.max(1, U.dayNum(from, to));
     const avg = opts.avgDays ? movingAvg(pts, opts.avgDays) : [];
     const ys = pts.map((p) => p.y).concat(avg.map((p) => p.y));
     const lo = Math.min.apply(null, ys);
     const hi = Math.max.apply(null, ys);
     const padY = Math.max(0.3, (hi - lo) * 0.12);
     const t = ticks(lo - padY, hi + padY, 4);
-    const x = (k) => pad.l + (U.dayNum(opts.from, k) / span) * iw;
+    const x = (k) => pad.l + (U.dayNum(from, k) / span) * iw;
     const y = (v) => pad.t + ih - ((v - t.lo) / (t.hi - t.lo)) * ih;
     const dig = opts.dig != null ? opts.dig : 1;
 
@@ -83,7 +87,7 @@
 
     const nLabels = Math.max(2, Math.min(6, Math.floor(iw / 90)));
     for (let i = 0; i < nLabels; i++) {
-      const k = U.addDays(opts.from, Math.round((i * span) / (nLabels - 1)));
+      const k = U.addDays(from, Math.round((i * span) / (nLabels - 1)));
       const anchor = i === 0 ? 'start' : i === nLabels - 1 ? 'end' : 'middle';
       s += `<text class="c-label" x="${x(k).toFixed(1)}" y="${H - 8}" text-anchor="${anchor}">${shortDate(k)}</text>`;
     }
@@ -98,6 +102,12 @@
     pts.forEach((p) => {
       s += `<circle class="c-dot" cx="${x(p.k).toFixed(1)}" cy="${y(p.y).toFixed(1)}" r="${r}"><title>${U.fmtDate(p.k)}: ${U.n(p.y, dig)} ${opts.unit || ''}</title></circle>`;
     });
+    if (pts.length) {
+      const last = pts[pts.length - 1];
+      const lx = x(last.k);
+      const anchor = lx > pad.l + iw - 48 ? 'end' : lx < pad.l + 48 ? 'start' : 'middle';
+      s += `<text class="c-last" x="${lx.toFixed(1)}" y="${(y(last.y) - 10).toFixed(1)}" text-anchor="${anchor}">${U.n(last.y, dig)}${opts.unit ? ' ' + opts.unit : ''}</text>`;
+    }
     return s + '</svg>';
   }
 

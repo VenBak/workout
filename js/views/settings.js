@@ -1,6 +1,7 @@
 /* Recomp: settings, BMR, custom foods and data. */
 (function (R) {
   'use strict';
+  (R.loaded = R.loaded || {})['views/settings'] = '2026-12-25';
 
   const U = R.util;
   const M = R.metrics;
@@ -36,6 +37,50 @@
     return items;
   }
 
+  function download(text, name, type) {
+    const blob = new Blob([text], { type: type || 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  const longDate = (k) => U.fmtDate(k, { day: 'numeric', month: 'short', year: 'numeric' });
+
+  function dataCheckHTML() {
+    const st = R.store.stats();
+    const lb = R.state.settings.lastBackup;
+    const kb = st.bytes / 1024;
+    const saved = st.days
+      ? `<strong>${U.plural(st.days, 'day')}</strong> from ${longDate(st.first)} to ${longDate(st.last)}: ${U.plural(st.workouts, 'workout')}, ${U.plural(st.weighIns, 'weigh-in')} and ${U.plural(st.foodDays, 'day')} with food (${U.n(kb, kb < 10 ? 1 : 0)} KB).`
+      : '<strong>Nothing yet.</strong> If you logged things before, they are in another browser, a private window, an in-app browser or under another web address, or the browser has cleared them.';
+    const copies = R.store.unreadableCopies();
+    return `<dl class="data-check">
+        <div><dt>Saved in this browser</dt><dd>${saved}</dd></div>
+        <div><dt>Protected from clearing</dt><dd id="persist-status">Checking…</dd></div>
+        <div><dt>Last backup</dt><dd>${lb ? U.fmtDate(lb, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : 'Never'}</dd></div>
+      </dl>
+      ${copies.length ? `<p class="notice small">Some saved data could not be read and was set aside, untouched. ${copies.map((k, i) => `<button class="link-btn" type="button" data-copy="${U.esc(k)}">Download copy ${i + 1}</button>`).join(' ')}</p>` : ''}`;
+  }
+
+  function fillPersist(el) {
+    R.store.persistence().then((state) => {
+      const out = el.querySelector('#persist-status');
+      if (!out) return;
+      if (state === 'kept') {
+        out.textContent = 'Yes. The browser has agreed not to clear this data on its own.';
+      } else if (state === 'may-clear') {
+        out.innerHTML = 'Not guaranteed. The browser may clear it, Safari for example after about a week without a visit. <button class="link-btn" type="button" data-action="persist">Ask the browser to keep it</button>. On an iPhone, using the site from your Home Screen protects it best.';
+      } else {
+        out.textContent = 'This browser does not say. Export backups regularly.';
+      }
+    });
+  }
+
   function seg(name, current, options) {
     return options.map(([v, l]) => `<button type="button" data-${name}="${v}" aria-pressed="${current === v}">${l}</button>`).join('');
   }
@@ -54,6 +99,11 @@
       </header>
       <div class="grid-2 grid-settings">
         <div class="stack">
+          <section class="panel account-link">
+            <h2 class="panel-title">Account and reminders</h2>
+            <p class="small muted">${R.cloud.user ? `Signed in as <strong>${U.esc(R.cloud.user.username)}</strong>.` : 'Sign in to save your data to a database, use it on every device and get email reminders.'}</p>
+            <a class="btn" href="#account">${R.cloud.user ? 'Open account' : 'Sign in or create an account'}</a>
+          </section>
           <section class="panel">
             <h2 class="panel-title">You</h2>
             <label class="field"><span class="field-label">Name</span><input type="text" data-s="name" value="${U.esc(s.name)}" placeholder="Used in the greeting" autocomplete="given-name"></label>
@@ -103,9 +153,12 @@
 
           <section class="panel">
             <h2 class="panel-title">Your data</h2>
-            <p class="small muted">Everything is stored in this browser only. Nothing is sent anywhere. Export a backup now and then, or to move to another device.</p>
+            <p class="small muted">${R.cloud.user ? 'Everything is saved to your account, with a working copy in this browser.' : 'Everything is stored in this browser only. Export a backup now and then, or to move to another device.'}</p>
+            <div id="data-check">${dataCheckHTML()}</div>
             <div class="button-row">
               <button class="btn" type="button" data-action="export">Export backup</button>
+              <button class="btn" type="button" data-action="copy-data">Copy data</button>
+              <button class="btn" type="button" data-action="csv">Download as CSV</button>
               <label class="btn">Import backup<input type="file" accept="application/json,.json" id="import-file" class="sr-only"></label>
               <button class="btn" type="button" data-action="example">Load example data</button>
             </div>
@@ -118,6 +171,8 @@
       </div>`;
 
     const $ = (q) => el.querySelector(q);
+    const refreshCheck = () => { $('#data-check').innerHTML = dataCheckHTML(); fillPersist(el); };
+    fillPersist(el);
 
     el.oninput = (e) => {
       const t = e.target;
@@ -196,18 +251,26 @@
         R.state.customFoods = R.state.customFoods.filter((x) => x.id !== b.dataset.rmFood);
         R.store.save();
         $('#cf-list').innerHTML = customFoodsHTML();
+      } else if (b.dataset.action === 'copy-data') {
+        const done = () => R.toast('Copied. Paste it into a text file to keep it.');
+        const no = () => R.toast('Copying is blocked here. Use Export backup instead.');
+        if (navigator.clipboard) navigator.clipboard.writeText(R.store.exportJSON()).then(done, no); else no();
+      } else if (b.dataset.action === 'csv') {
+        download('\ufeff' + R.store.exportCSV(), `recomp-${U.today()}.csv`, 'text/csv');
+      } else if (b.dataset.action === 'persist') {
+        R.store.requestPersist().then((ok) => {
+          R.toast(ok ? 'The browser has agreed to keep your data.' : 'The browser declined. Keep exporting backups, or use the site from your Home Screen.');
+          fillPersist(el);
+        });
+      } else if (b.dataset.copy) {
+        const raw = R.store.rawCopy(b.dataset.copy);
+        if (raw) download(raw, `recomp-unreadable-${U.today()}.json`);
       } else if (b.dataset.action === 'export') {
-        R.store.flush();
-        const blob = new Blob([R.store.exportJSON()], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `recomp-backup-${U.today()}.json`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        s.lastBackup = U.today();
+        R.store.save();
+        download(R.store.exportJSON(), `recomp-backup-${U.today()}.json`);
         R.toast('Backup exported.');
+        refreshCheck();
       } else if (b.dataset.action === 'example') {
         if (Object.keys(R.state.logs).length && !confirm('Example data fills the last seven weeks and replaces anything logged on those days. Continue?')) return;
         R.actions.loadExample();
@@ -215,7 +278,7 @@
         R.toast('Example data loaded. Have a look at the overview.');
         render(el);
       } else if (b.dataset.action === 'wipe') {
-        if (!confirm('Delete all logs, weigh-ins, settings and custom foods from this browser? This cannot be undone.')) return;
+        if (!confirm('Delete all logs, weigh-ins, settings, custom foods and custom exercises' + (R.cloud.user ? ' from this browser and from your account' : ' from this browser') + '? This cannot be undone.')) return;
         R.store.reset();
         R.applyTheme();
         R.ui.barAnimated = false;

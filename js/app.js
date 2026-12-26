@@ -1,6 +1,7 @@
 /* Recomp: routing, shared actions and start-up. Loaded last. */
 (function (R) {
   'use strict';
+  (R.loaded = R.loaded || {})['app'] = '2026-12-25';
 
   const U = R.util;
 
@@ -52,7 +53,7 @@
       const ex = R.exById[exId];
       if (!ex) return;
       const d = R.store.ensureDay(k);
-      d.workout.exercises.push({ id: ex.id, name: ex.name, target: '', sets: emptySets(ex.type === 'cardio' ? 1 : 3) });
+      d.workout.exercises.push({ id: ex.id, name: ex.name, target: ex.type === 'stretch' ? ex.dose || '' : '', sets: emptySets(ex.type === 'cardio' ? 1 : ex.type === 'stretch' ? 2 : 3) });
       R.store.save();
       if (!quiet) R.toast(`${ex.name} added to today's log.`);
     },
@@ -72,6 +73,7 @@
       const baseFor = (ex) => {
         if (base[ex.id] != null) return base[ex.id];
         let b = '';
+        if (ex.muscle === 'rotatorcuff') return (base[ex.id] = ex.equip === 'cable' ? 5 : 2);
         if (ex.type === 'compound' && ex.equip === 'barbell') b = 55 + round(rnd() * 40, 5);
         else if (ex.type === 'compound' && ex.equip === 'machine') b = 60 + round(rnd() * 60, 10);
         else if (ex.type === 'compound' && (ex.equip === 'dumbbell' || ex.equip === 'other')) b = 20 + round(rnd() * 14, 2);
@@ -131,8 +133,61 @@
     },
   };
 
+  /* ---------- Release check ---------- */
+  const BUILD = '2026-12-25';
+  const PARTS = ['index', 'css', 'util', 'data/exercises', 'data/foods', 'data/programs', 'store', 'cloud', 'charts',
+    'views/dashboard', 'views/plan', 'views/exercises', 'views/log', 'views/weight', 'views/settings', 'views/account', 'app'];
+
+  /** Files that are missing or belong to another release */
+  function staleFiles() {
+    const seen = Object.assign({}, R.loaded || {});
+    try {
+      seen.css = getComputedStyle(document.documentElement).getPropertyValue('--build').replace(/["'\s]/g, '');
+    } catch (e) { /* ignore */ }
+    return PARTS.filter((f) => seen[f] !== BUILD)
+      .map((f) => (f === 'index' ? 'index.html' : f === 'css' ? 'css/styles.css' : `js/${f}.js`));
+  }
+
+  function banner(html) {
+    let b = document.getElementById('site-alert');
+    if (!b) {
+      b = document.createElement('div');
+      b.id = 'site-alert';
+      b.setAttribute('role', 'alert');
+      document.body.insertBefore(b, document.querySelector('.shell'));
+    }
+    b.innerHTML = html;
+  }
+
+  function startupNotices() {
+    const notes = [];
+    const stale = staleFiles();
+    if (stale.length) {
+      notes.push(`Some of the site's files are out of date or missing (${U.esc(U.list(stale))}), so parts of it may not work. Upload every file from the latest version to GitHub, then reload. Your saved data is not affected.`);
+    }
+    if (R.store.loadProblem === 'unreadable') {
+      notes.push('Your saved data could not be read. It has been set aside untouched; you can download it under <a href="#settings">Settings</a>.');
+    } else if (R.store.loadProblem === 'blocked') {
+      notes.push('This browser is blocking storage for this site, for example in a private window, so nothing you enter will be kept.');
+    }
+    if (notes.length) banner(notes.map((t) => `<p>${t}</p>`).join(''));
+  }
+
+  function errorPanel(err) {
+    const stale = staleFiles();
+    const why = stale.length
+      ? `The most likely reason is that some of the site's files are out of date: ${U.esc(U.list(stale))}. Upload every file from the latest version, then reload.`
+      : 'Reloading usually fixes this. If it keeps happening, the message below says what failed.';
+    return `<section class="panel error-panel">
+      <h1 class="h2">This page could not be shown</h1>
+      <p>Your saved data has not been touched. ${why}</p>
+      <p class="small muted"><code>${U.esc((err && err.message) || String(err))}</code></p>
+      <p class="actions"><button class="btn btn-primary" type="button" onclick="location.reload()">Reload</button><a class="btn" href="#settings">Check saved data</a></p>
+    </section>`;
+  }
+
   /* ---------- Router ---------- */
-  const ROUTES = ['dashboard', 'plan', 'exercises', 'log', 'weight', 'settings'];
+  const ROUTES = ['dashboard', 'plan', 'exercises', 'log', 'weight', 'settings', 'account'];
   let current = null;
 
   function route() {
@@ -145,8 +200,15 @@
     R.charts.cleanup();
     el.onclick = el.oninput = el.onchange = el.onsubmit = el.onkeydown = null;
 
-    R.views[v].render(el, param);
-    document.title = `${R.views[v].title} | Recomp`;
+    try {
+      R.views[v].render(el, param);
+      document.title = `${R.views[v].title} | Recomp`;
+    } catch (err) {
+      console.error(err);
+      el.onclick = el.oninput = el.onchange = el.onsubmit = el.onkeydown = null;
+      el.innerHTML = errorPanel(err);
+      document.title = 'Page could not be shown | Recomp';
+    }
 
     document.querySelectorAll('[data-route]').forEach((a) => {
       if (a.dataset.route === v) a.setAttribute('aria-current', 'page');
@@ -165,5 +227,7 @@
   R.route = route;
   R.applyTheme();
   window.addEventListener('hashchange', route);
+  startupNotices();
   route();
+  R.cloud.start();
 })(window.R);

@@ -1,6 +1,7 @@
 /* Recomp: calendar and day log (workout, food and energy, weight). */
 (function (R) {
   'use strict';
+  (R.loaded = R.loaded || {})['views/log'] = '2026-12-25';
 
   const U = R.util;
   const M = R.metrics;
@@ -111,6 +112,7 @@
           <button class="icon-btn" type="button" data-action="rm-ex" data-ei="${ei}" aria-label="Remove ${U.esc(ex.name)}">${X_ICON}</button>
         </div>
         ${info.length ? `<p class="small muted">${info.join(' ')}</p>` : ''}
+        ${R.exImageHTML(R.exById[ex.id]) ? `<details class="ex-more"><summary>Show me</summary>${R.exImageHTML(R.exById[ex.id])}</details>` : ''}
         ${ex.sets.length ? `<table class="sets"><thead><tr><th scope="col">Set</th><th scope="col">${c1}</th><th scope="col">${c2}</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead><tbody>${rows}</tbody></table>` : ''}
         <button class="btn btn-small btn-quiet" type="button" data-action="add-set" data-ei="${ei}">Add set</button>
       </li>`;

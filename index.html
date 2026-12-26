@@ -7,11 +7,19 @@
   <meta name="description" content="Workout planner and cut tracker: a training split for however many days you have, a full exercise library, and a log for workouts, calories and weight.">
   <meta name="theme-color" content="#16202C">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Recomp">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap">
-  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/styles.css?v=2026-12-25">
   <script>
+    /* Release marker, checked against the scripts so a partly updated site says so */
+    window.R = { loaded: { index: '2026-12-25' } };
     /* Apply a saved light/dark choice before first paint */
     (function () {
       try {
@@ -37,8 +45,9 @@
         <li><a class="nav-link" href="#log" data-route="log"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>Log</span></a></li>
         <li><a class="nav-link" href="#weight" data-route="weight"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 11a3.5 3.5 0 0 1 7 0"/><path d="m12 11 1.6-2.2"/></svg><span>Weight</span></a></li>
         <li><a class="nav-link" href="#settings" data-route="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Settings</span></a></li>
+        <li class="nav-account"><a class="nav-link" href="#account" data-route="account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Account</span></a></li>
       </ul>
-      <p class="nav-foot">Your data stays in this browser.</p>
+      <p class="nav-foot" id="nav-status">Your data stays in this browser.</p>
     </nav>
     <main id="view" tabindex="-1"></main>
   </div>
@@ -46,18 +55,21 @@
 
   <noscript><p style="padding:24px">Recomp needs JavaScript to run.</p></noscript>
 
-  <script src="js/util.js"></script>
-  <script src="js/data/exercises.js"></script>
-  <script src="js/data/foods.js"></script>
-  <script src="js/data/programs.js"></script>
-  <script src="js/store.js"></script>
-  <script src="js/charts.js"></script>
-  <script src="js/views/dashboard.js"></script>
-  <script src="js/views/plan.js"></script>
-  <script src="js/views/exercises.js"></script>
-  <script src="js/views/log.js"></script>
-  <script src="js/views/weight.js"></script>
-  <script src="js/views/settings.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/config.js?v=2026-12-25"></script>
+  <script src="js/util.js?v=2026-12-25"></script>
+  <script src="js/data/exercises.js?v=2026-12-25"></script>
+  <script src="js/data/foods.js?v=2026-12-25"></script>
+  <script src="js/data/programs.js?v=2026-12-25"></script>
+  <script src="js/store.js?v=2026-12-25"></script>
+  <script src="js/cloud.js?v=2026-12-25"></script>
+  <script src="js/charts.js?v=2026-12-25"></script>
+  <script src="js/views/dashboard.js?v=2026-12-25"></script>
+  <script src="js/views/plan.js?v=2026-12-25"></script>
+  <script src="js/views/exercises.js?v=2026-12-25"></script>
+  <script src="js/views/log.js?v=2026-12-25"></script>
+  <script src="js/views/weight.js?v=2026-12-25"></script>
+  <script src="js/views/settings.js?v=2026-12-25"></script>
+  <script src="js/views/account.js?v=2026-12-25"></script>
+  <script src="js/app.js?v=2026-12-25"></script>
 </body>
 </html>

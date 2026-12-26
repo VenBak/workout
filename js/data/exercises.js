@@ -2,6 +2,7 @@
    Each exercise: id, name, muscle (primary), sec (also works), equip, type, tip, vars (variations), dose/side (optional). */
 (function (R) {
   'use strict';
+  (R.loaded = R.loaded || {})['data/exercises'] = '2026-12-25';
 
   R.MUSCLES = [
     { id: 'chest', name: 'Chest', group: 'Upper body push', about: 'Pressing moves the most weight; flyes load the chest in its stretched position. Incline work shifts emphasis to the upper chest.' },
@@ -11,6 +12,7 @@
     { id: 'lats', name: 'Lats', group: 'Upper body pull', about: 'The wide muscles under the arms. Train them with pull-downs, pull-ups and rows that drive the elbow towards the hip.' },
     { id: 'upperback', name: 'Upper back', group: 'Upper body pull', about: 'Rhomboids, mid traps and teres. Rows with the elbows out give the back its thickness.' },
     { id: 'reardelts', name: 'Rear delts', group: 'Upper body pull', about: 'Balance all the pressing and help keep the shoulders healthy. High reps work well.' },
+    { id: 'rotatorcuff', name: 'Rotator cuff', group: 'Upper body pull', about: 'Small muscles that keep the ball of the shoulder centred in its socket. Light external-rotation work before pressing is cheap insurance for the shoulders.' },
     { id: 'traps', name: 'Upper traps', group: 'Upper body pull', about: 'Get plenty of work from deadlifts and rows; add shrugs if you want more.' },
     { id: 'biceps', name: 'Biceps', group: 'Arms', about: 'Curls with the arm behind the body stretch the long head; hammer curls add the brachialis underneath.' },
     { id: 'forearms', name: 'Forearms and grip', group: 'Arms', about: 'Grow from heavy holding. Direct wrist work is optional but cheap to add.' },
@@ -23,6 +25,7 @@
     { id: 'obliques', name: 'Obliques', group: 'Core', about: 'Rotate and resist rotation. Anti-rotation work also builds a solid brace for heavy lifts.' },
     { id: 'lowerback', name: 'Lower back', group: 'Core', about: 'Gets heavy work from squats and hinges. Back extensions add volume without much fatigue.' },
     { id: 'neck', name: 'Neck', group: 'Other', about: 'Optional. Start very light; the neck adapts quickly but is easy to strain.' },
+    { id: 'mobility', name: 'Flexibility and mobility', group: 'Other', about: 'Do these after training or on rest days, when the muscles are warm. Stretch to mild tension, never pain, and keep breathing.' },
     { id: 'cardio', name: 'Cardio and conditioning', group: 'Other', about: 'Burns extra energy on a cut. Low-impact options interfere least with leg training.' },
   ];
 
@@ -35,7 +38,7 @@
     other: 'Other kit',
   };
 
-  R.TYPES = { compound: 'Compound', isolation: 'Isolation', cardio: 'Cardio' };
+  R.TYPES = { compound: 'Compound', isolation: 'Isolation', cardio: 'Cardio', stretch: 'Flexibility' };
 
   const E = (id, name, muscle, sec, equip, type, tip, vars, extra) =>
     Object.assign({ id, name, muscle, sec: sec || [], equip, type, tip, vars: vars || [] }, extra || {});
@@ -43,10 +46,10 @@
   R.EXERCISES = [
     // Chest
     E('bench-press', 'Barbell bench press', 'chest', ['frontdelts', 'triceps'], 'barbell', 'compound',
-      'Pin the shoulder blades back and down, feet planted, and touch the bar to the lower chest.',
+      'Grip just outside shoulder width, elbows about 45 degrees from your sides, shoulder blades pinned back and down. Touch the bar to the lower chest.',
       ['Paused bench press', 'Spoto press (pause just above the chest)', 'Smith machine bench press']),
     E('db-bench-press', 'Dumbbell bench press', 'chest', ['frontdelts', 'triceps'], 'dumbbell', 'compound',
-      'Dumbbells let you lower further than a bar. Go down until you feel a stretch across the chest.',
+      'Each arm moves in its own path, which most shoulders prefer to a fixed bar. Palms turned slightly inwards and elbows at about 45 degrees; lower until you feel a stretch, not a pinch.',
       ['Neutral-grip dumbbell press', 'Single-arm dumbbell press', 'Dumbbell floor press']),
     E('incline-bench-press', 'Incline barbell bench press', 'chest', ['frontdelts', 'triceps'], 'barbell', 'compound',
       'Set the bench around 30 degrees. Any steeper and it turns into a shoulder press.',
@@ -58,7 +61,7 @@
       'Stable and safe to push close to failure, which makes it a good choice late in a session.',
       ['Plate-loaded chest press', 'Incline machine press', 'Converging chest press']),
     E('dip', 'Chest dip', 'chest', ['triceps', 'frontdelts'], 'bodyweight', 'compound',
-      'Lean forward and let the elbows drift out a little to bias the chest. Add weight once 15 reps is easy.',
+      'Lean forward and let the elbows drift out a little to bias the chest. The deep bottom position bothers many shoulders, so skip dips if the front of the shoulder aches.',
       ['Weighted dip', 'Assisted dip machine', 'Ring dip']),
     E('push-up', 'Push-up', 'chest', ['triceps', 'frontdelts', 'abs'], 'bodyweight', 'compound',
       'Keep the body in one straight line with the hands slightly wider than the shoulders.',
@@ -114,9 +117,20 @@
     E('face-pull', 'Face pull', 'reardelts', ['upperback', 'traps'], 'cable', 'isolation',
       'Rope at eye height; pull towards the forehead and spread the rope ends apart.',
       ['Kneeling face pull', 'Band face pull']),
+    E('band-pull-apart', 'Band pull-apart', 'reardelts', ['upperback', 'rotatorcuff'], 'other', 'isolation',
+      'Arms straight in front at shoulder height, pull a light band apart until it touches the chest. A good warm-up before pressing.',
+      ['Overhead band pull-apart', 'Band dislocates']),
     E('rear-delt-fly', 'Bent-over rear delt fly', 'reardelts', ['upperback'], 'dumbbell', 'isolation',
       'Hinge forward, lead with the pinkies and keep the movement in the shoulders, not the lower back.',
       ['Chest-supported rear delt fly', 'Cable rear delt fly']),
+
+    // Rotator cuff
+    E('cable-external-rotation', 'Cable external rotation', 'rotatorcuff', ['reardelts'], 'cable', 'isolation',
+      'Cable at elbow height, elbow tucked against your side (a rolled towel helps). Rotate the forearm outwards and back slowly. Keep it light: this warms the shoulder up, it is not a strength test.',
+      ['Band external rotation', 'Cable external rotation with the arm out to the side'], { side: 'per arm' }),
+    E('side-lying-external-rotation', 'Side-lying external rotation', 'rotatorcuff', ['reardelts'], 'dumbbell', 'isolation',
+      'Lie on your side with the top elbow against your ribs and rotate a light dumbbell up towards the ceiling. Start with 1–3 kg.',
+      ['Band external rotation', 'Seated dumbbell external rotation on a knee'], { side: 'per arm' }),
 
     // Triceps
     E('close-grip-bench', 'Close-grip bench press', 'triceps', ['chest', 'frontdelts'], 'barbell', 'compound',
@@ -126,7 +140,7 @@
       'Lower the bar behind the head rather than to the forehead for a bigger long-head stretch.',
       ['Dumbbell skullcrusher', 'Incline skullcrusher']),
     E('overhead-cable-extension', 'Overhead cable extension', 'triceps', [], 'cable', 'isolation',
-      'Trains the long head in a deep stretch, one of the best triceps builders.',
+      'Trains the long head in a deep stretch, one of the best triceps builders. If it pinches at the front of the shoulder, use pushdowns instead.',
       ['Single-arm overhead extension', 'Rope overhead extension']),
     E('rope-pushdown', 'Rope pushdown', 'triceps', [], 'cable', 'isolation',
       'Elbows pinned to your sides; split the rope apart at the bottom.',
@@ -197,7 +211,7 @@
       'Turn the palm up as you curl and lower slowly.',
       ['Alternating dumbbell curl', 'Seated dumbbell curl']),
     E('incline-db-curl', 'Incline dumbbell curl', 'biceps', ['forearms'], 'dumbbell', 'isolation',
-      'Arms hang behind the body, loading the biceps at long length where growth is strongest.',
+      'Arms hang behind the body, loading the biceps at long length. This also stretches the front of the shoulder, so swap it for preacher curls if that area is sore.',
       ['Seated incline curl, alternating']),
     E('preacher-curl', 'Preacher curl', 'biceps', ['forearms'], 'barbell', 'isolation',
       'Keep the upper arm flat on the pad and use the full stretch at the bottom.',
@@ -416,10 +430,57 @@
     E('jump-rope', 'Jump rope', 'cardio', ['calves'], 'other', 'cardio',
       'Stay on the balls of the feet with small jumps. Great as a warm-up too.',
       ['Double unders'], { dose: '10 × 1 min' }),
+
+    // Flexibility and mobility
+    E('doorway-chest-stretch', 'Wall chest stretch', 'mobility', ['chest', 'frontdelts'], 'bodyweight', 'stretch',
+      'Forearm against a wall or door frame, elbow at or below shoulder height, and turn your body away until the chest stretches. Keep the elbow lower if the front of the shoulder pinches.', [], { dose: '30–45 s', side: 'per side' }),
+    E('chest-shoulder-stretch', 'Broomstick shoulder opener', 'mobility', ['chest', 'frontdelts'], 'other', 'stretch',
+      'Hold a stick or towel wide and raise it slowly over your head. Stop where it gets tight; a wider grip makes it easier.', [], { dose: '8–10 slow reps' }),
+    E('cross-body-shoulder-stretch', 'Cross-body shoulder stretch', 'mobility', ['reardelts', 'rotatorcuff'], 'bodyweight', 'stretch',
+      'Pull one arm across the chest with the other, shoulder kept down.', [], { dose: '30 s', side: 'per arm' }),
+    E('overhead-triceps-stretch', 'Overhead triceps stretch', 'mobility', ['triceps', 'lats'], 'bodyweight', 'stretch',
+      'Hand behind the neck, other hand gently guiding the elbow back.', [], { dose: '30 s', side: 'per arm' }),
+    E('biceps-stretch', 'Standing biceps stretch', 'mobility', ['biceps', 'frontdelts'], 'bodyweight', 'stretch',
+      'Clasp the hands behind your back, straighten the arms and turn the palms down.', [], { dose: '30 s' }),
+    E('forearm-stretch', 'Kneeling forearm stretch', 'mobility', ['forearms'], 'bodyweight', 'stretch',
+      'On hands and knees with the fingers pointing towards you, lean back gently.', [], { dose: '30 s' }),
+    E('neck-side-stretch', 'Side neck stretch', 'mobility', ['neck', 'traps'], 'bodyweight', 'stretch',
+      'Tilt an ear towards the shoulder with a light hand. Never pull hard.', [], { dose: '20–30 s', side: 'per side' }),
+    E('childs-pose', "Child's pose", 'mobility', ['lats', 'lowerback'], 'bodyweight', 'stretch',
+      'Sit back on the heels, arms long in front, and let the chest sink.', [], { dose: '45–60 s' }),
+    E('cat-cow', 'Cat stretch', 'mobility', ['lowerback', 'upperback'], 'bodyweight', 'stretch',
+      'On hands and knees, round the back up, then let it sink. Move with your breath.', [], { dose: '8–10 slow reps' }),
+    E('knee-hug', 'Knees-to-chest stretch', 'mobility', ['lowerback', 'glutes'], 'bodyweight', 'stretch',
+      'On your back, hug both knees to the chest and relax the lower back.', [], { dose: '30–45 s' }),
+    E('worlds-greatest-stretch', "World's greatest stretch", 'mobility', ['hamstrings', 'glutes', 'upperback'], 'bodyweight', 'stretch',
+      'Long lunge, hands on the floor inside the front foot, then straighten the front leg. A complete warm-up in one move.', [], { dose: '5 slow reps', side: 'per side' }),
+    E('hip-flexor-stretch', 'Kneeling hip flexor stretch', 'mobility', ['quads', 'glutes'], 'bodyweight', 'stretch',
+      'Half-kneeling, squeeze the glute of the back leg and shift forward without arching the back.', [], { dose: '30–45 s', side: 'per side' }),
+    E('side-quad-stretch', 'Side-lying quad stretch', 'mobility', ['quads'], 'bodyweight', 'stretch',
+      'On your side, pull the heel towards the glute and keep the knees together.', [], { dose: '30–45 s', side: 'per leg' }),
+    E('seated-hamstring-stretch', 'Seated hamstring stretch', 'mobility', ['hamstrings', 'calves'], 'bodyweight', 'stretch',
+      'One leg straight, lean forward from the hips with a long back.', [], { dose: '30–45 s', side: 'per leg' }),
+    E('figure-four', 'Figure-four glute stretch', 'mobility', ['glutes'], 'bodyweight', 'stretch',
+      'On your back, ankle on the opposite knee, pull the thigh towards you.', [], { dose: '30–45 s', side: 'per side' }),
+    E('butterfly-stretch', 'Butterfly groin stretch', 'mobility', ['adductors', 'lowerback'], 'bodyweight', 'stretch',
+      'Sit with the soles of the feet together and lean forward gently.', [], { dose: '45–60 s' }),
+    E('calf-wall-stretch', 'Wall calf stretch', 'mobility', ['calves'], 'bodyweight', 'stretch',
+      'Hands on a wall, back leg straight, heel pressed into the floor.', [], { dose: '30–45 s', side: 'per leg' }),
   ];
 
+  /* Pictures: images/exercises/<id>.webp shows both ends of the movement */
+  const NO_IMAGE = ['landmine-press', 'machine-lateral-raise', 'dead-hang', 'copenhagen-plank', 'tibialis-raise', 'bird-dog'];
+  R.exImageHTML = (e) => (!e || e.custom || NO_IMAGE.includes(e.id) ? ''
+    : `<img class="ex-img" src="images/exercises/${e.id}.webp" alt="${R.util.esc(e.name)}, both ends of the movement" loading="lazy" onerror="this.remove()">`);
+
   R.exById = {};
-  R.EXERCISES.forEach((e) => { R.exById[e.id] = e; });
+  const BUILT_IN = R.EXERCISES;
+  R.registerCustomExercises = (list) => {
+    R.EXERCISES = BUILT_IN.concat((list || []).map((c) => Object.assign({}, c, { custom: true, vars: [] })));
+    R.exById = {};
+    R.EXERCISES.forEach((e) => { R.exById[e.id] = e; });
+  };
+  R.registerCustomExercises([]);
   R.muscleById = {};
   R.MUSCLES.forEach((m) => { R.muscleById[m.id] = m; });
 
